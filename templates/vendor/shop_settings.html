@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+
+{% block title %}Paramètres Boutique - Vendor{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-cog me-2"></i>Paramètres de la boutique
+            </h2>
+            <p class="text-muted">Gérez les informations de votre boutique</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('vendor.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Preview Card -->
+        <div class="col-lg-4 mb-4">
+            <div class="card border-0 shadow-sm sticky-top" style="top: 100px;">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">Aperçu</h5>
+                </div>
+                <div class="card-body text-center p-0">
+                    <!-- Banner Preview -->
+                    <div class="position-relative" style="height: 150px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        {% if shop.banner %}
+                        <img src="{{ url_for('static', filename=shop.banner) }}" 
+                             class="w-100 h-100" 
+                             style="object-fit: cover;"
+                             id="bannerPreview">
+                        {% else %}
+                        <div id="bannerPreview" class="w-100 h-100"></div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Logo Preview -->
+                    <div class="position-relative" style="margin-top: -50px;">
+                        <img src="{{ url_for('static', filename=shop.logo) if shop.logo else url_for('static', filename='images/defaults/no-image.png') }}" 
+                             class="rounded-circle border border-4 border-white"
+                             width="100"
+                             height="100"
+                             style="object-fit: cover;"
+                             id="logoPreview">
+                    </div>
+                    
+                    <div class="p-4">
+                        <h5 id="namePreview">{{ shop.shop_name }}</h5>
+                        <p class="text-muted small" id="descPreview">
+                            {{ shop.description|truncate(100) if shop.description else 'Ajoutez une description' }}
+                        </p>
+                        <div class="small text-muted">
+                            <i class="fas fa-map-marker-alt me-1"></i>
+                            <span id="cityPreview">{{ shop.city or 'Ville' }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 text-center">
+                    <a href="{{ url_for('shops.shop_profile', slug=shop.slug) }}" 
+                       class="btn btn-sm btn-outline-primary" 
+                       target="_blank">
+                        <i class="fas fa-external-link-alt me-2"></i>Voir ma boutique
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Settings Form -->
+        <div class="col-lg-8">
+            <form method="POST" enctype="multipart/form-data">
+                <!-- Basic Info -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Informations générales
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Shop Name -->
+                        <div class="mb-3">
+                            <label for="shop_name" class="form-label">
+                                Nom de la boutique <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="shop_name" 
+                                   name="shop_name"
+                                   value="{{ shop.shop_name }}"
+                                   required
+                                   onkeyup="updatePreview()">
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" 
+                                      id="description" 
+                                      name="description"
+                                      rows="4"
+                                      onkeyup="updatePreview()">{{ shop.description or '' }}</textarea>
+                            <div class="form-text">Décrivez votre boutique et ce que vous vendez</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Contact Info -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-address-book me-2"></i>Coordonnées
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Phone -->
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">
+                                Téléphone <span class="text-danger">*</span>
+                            </label>
+                            <input type="tel" 
+                                   class="form-control" 
+                                   id="phone" 
+                                   name="phone"
+                                   value="{{ shop.phone or '' }}"
+                                   placeholder="77 XX XX XX">
+                        </div>
+                        
+                        <!-- City -->
+                        <div class="mb-3">
+                            <label for="city" class="form-label">
+                                Ville <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="city" name="city" onchange="updatePreview()">
+                                <option value="">Sélectionner...</option>
+                                <option value="Djibouti" {{ 'selected' if shop.city == 'Djibouti' else '' }}>Djibouti</option>
+                                <option value="Balbala" {{ 'selected' if shop.city == 'Balbala' else '' }}>Balbala</option>
+                                <option value="Arta" {{ 'selected' if shop.city == 'Arta' else '' }}>Arta</option>
+                                <option value="Tadjourah" {{ 'selected' if shop.city == 'Tadjourah' else '' }}>Tadjourah</option>
+                                <option value="Obock" {{ 'selected' if shop.city == 'Obock' else '' }}>Obock</option>
+                                <option value="Dikhil" {{ 'selected' if shop.city == 'Dikhil' else '' }}>Dikhil</option>
+                                <option value="Ali Sabieh" {{ 'selected' if shop.city == 'Ali Sabieh' else '' }}>Ali Sabieh</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Address -->
+                        <div class="mb-3">
+                            <label for="address" class="form-label">Adresse complète</label>
+                            <textarea class="form-control" 
+                                      id="address" 
+                                      name="address"
+                                      rows="2"
+                                      placeholder="Quartier, rue...">{{ shop.address or '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Images -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-image me-2"></i>Visuels
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Logo -->
+                        <div class="mb-4">
+                            <label for="logo" class="form-label">
+                                Logo de la boutique
+                            </label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="logo" 
+                                   name="logo"
+                                   accept="image/*"
+                                   onchange="previewImage(this, 'logoPreview')">
+                            <div class="form-text">Recommandé: 200x200px, format carré</div>
+                        </div>
+                        
+                        <!-- Banner -->
+                        <div class="mb-3">
+                            <label for="banner" class="form-label">
+                                Bannière
+                            </label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="banner" 
+                                   name="banner"
+                                   accept="image/*"
+                                   onchange="previewImage(this, 'bannerPreview')">
+                            <div class="form-text">Recommandé: 1200x400px, format panoramique</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Subscription Info -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-check me-2"></i>Abonnement
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <strong>Statut:</strong>
+                                {% if shop.subscription_status == 'active' %}
+                                    <span class="badge bg-success">Actif</span>
+                                {% else %}
+                                    <span class="badge bg-warning">{{ shop.subscription_status }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <strong>Expire dans:</strong>
+                                {% if shop.days_until_expiration %}
+                                    <span class="badge bg-info">{{ shop.days_until_expiration }} jours</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if shop.subscription_status != 'active' or shop.days_until_expiration < 30 %}
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Action requise!</strong> Renouvelez votre abonnement pour continuer à vendre.
+                        </div>
+                        <a href="#" class="btn btn-warning">
+                            <i class="fas fa-credit-card me-2"></i>Renouveler l'abonnement
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Submit -->
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('vendor.dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>Annuler
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Enregistrer les modifications
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Update preview in real-time
+    function updatePreview() {
+        const name = document.getElementById('shop_name').value;
+        const desc = document.getElementById('description').value;
+        const city = document.getElementById('city').value;
+        
+        document.getElementById('namePreview').textContent = name || 'Nom de la boutique';
+        document.getElementById('descPreview').textContent = desc || 'Ajoutez une description';
+        document.getElementById('cityPreview').textContent = city || 'Ville';
+    }
+    
+    // Preview uploaded image
+    function previewImage(input, targetId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const target = document.getElementById(targetId);
+                target.src = e.target.result;
+            }
+            
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+{% endblock %}

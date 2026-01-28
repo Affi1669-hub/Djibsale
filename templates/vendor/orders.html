@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Mes Commandes - Vendor{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-shopping-cart me-2"></i>Commandes reçues
+            </h2>
+            <p class="text-muted">Gérez les commandes de vos produits</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('vendor.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <span class="text-muted">Statut:</span>
+                <a href="{{ url_for('vendor.orders_list') }}" 
+                   class="btn btn-sm {{ 'btn-primary' if status_filter == 'all' else 'btn-outline-secondary' }}">
+                    Toutes
+                </a>
+                <a href="{{ url_for('vendor.orders_list', status='pending') }}" 
+                   class="btn btn-sm {{ 'btn-warning' if status_filter == 'pending' else 'btn-outline-warning' }}">
+                    À traiter
+                </a>
+                <a href="{{ url_for('vendor.orders_list', status='confirmed') }}" 
+                   class="btn btn-sm {{ 'btn-info' if status_filter == 'confirmed' else 'btn-outline-info' }}">
+                    Confirmées
+                </a>
+                <a href="{{ url_for('vendor.orders_list', status='in_delivery') }}" 
+                   class="btn btn-sm {{ 'btn-primary' if status_filter == 'in_delivery' else 'btn-outline-primary' }}">
+                    En livraison
+                </a>
+                <a href="{{ url_for('vendor.orders_list', status='delivered') }}" 
+                   class="btn btn-sm {{ 'btn-success' if status_filter == 'delivered' else 'btn-outline-success' }}">
+                    Livrées
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Orders Table -->
+    {% if orders %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Commande</th>
+                            <th>Client</th>
+                            <th>Produit</th>
+                            <th>Montant</th>
+                            <th>Statut</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>
+                                <strong class="text-primary">{{ order.order_number }}</strong>
+                            </td>
+                            
+                            <td>
+                                <div>
+                                    <strong>{{ order.delivery_name }}</strong><br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-phone me-1"></i>{{ order.delivery_phone }}
+                                    </small><br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-map-marker-alt me-1"></i>{{ order.delivery_city }}
+                                    </small>
+                                </div>
+                            </td>
+                            
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <img src="{{ url_for('static', filename=order.product.main_image) if order.product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                                         class="rounded me-2"
+                                         width="50"
+                                         height="50"
+                                         style="object-fit: cover;">
+                                    <div>
+                                        <strong>{{ order.product.title|truncate(30) }}</strong><br>
+                                        <small class="text-muted">Qté: {{ order.quantity }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            
+                            <td>
+                                <strong class="text-primary">{{ order.total_price|format_currency }}</strong>
+                            </td>
+                            
+                            <td>
+                                {% if order.status == 'pending' %}
+                                    <span class="badge bg-warning">En attente</span>
+                                {% elif order.status == 'confirmed' %}
+                                    <span class="badge bg-info">Confirmée</span>
+                                {% elif order.status == 'in_delivery' %}
+                                    <span class="badge bg-primary">En livraison</span>
+                                {% elif order.status == 'delivered' %}
+                                    <span class="badge bg-success">Livrée</span>
+                                {% elif order.status == 'cancelled' %}
+                                    <span class="badge bg-danger">Annulée</span>
+                                {% endif %}
+                            </td>
+                            
+                            <td>
+                                <small class="text-muted">
+                                    {{ order.created_at.strftime('%d/%m/%Y') }}<br>
+                                    {{ order.created_at.strftime('%H:%M') }}
+                                </small>
+                            </td>
+                            
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <!-- View Details -->
+                                    <button class="btn btn-outline-info" 
+                                            onclick="viewOrderDetails({{ order.id }})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    
+                                    <!-- Update Status -->
+                                    {% if order.status == 'pending' %}
+                                    <button class="btn btn-outline-success" 
+                                            onclick="updateOrderStatus({{ order.id }}, 'confirmed')"
+                                            title="Confirmer">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    {% elif order.status == 'confirmed' %}
+                                    <button class="btn btn-outline-primary" 
+                                            onclick="updateOrderStatus({{ order.id }}, 'in_delivery')"
+                                            title="Marquer en livraison">
+                                        <i class="fas fa-truck"></i>
+                                    </button>
+                                    {% elif order.status == 'in_delivery' %}
+                                    <button class="btn btn-outline-success" 
+                                            onclick="updateOrderStatus({{ order.id }}, 'delivered')"
+                                            title="Marquer livrée">
+                                        <i class="fas fa-check-double"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                <a class="page-link" href="{{ url_for('vendor.orders_list', page=pagination.prev_num, status=status_filter) if pagination.has_prev else '#' }}">
+                    Précédent
+                </a>
+            </li>
+            
+            {% for page_num in range(1, pagination.pages + 1) %}
+            <li class="page-item {{ 'active' if page_num == pagination.page else '' }}">
+                <a class="page-link" href="{{ url_for('vendor.orders_list', page=page_num, status=status_filter) }}">
+                    {{ page_num }}
+                </a>
+            </li>
+            {% endfor %}
+            
+            <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                <a class="page-link" href="{{ url_for('vendor.orders_list', page=pagination.next_num, status=status_filter) if pagination.has_next else '#' }}">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <!-- No Orders -->
+    <div class="text-center py-5">
+        <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+        <h4>Aucune commande</h4>
+        <p class="text-muted">Les commandes apparaîtront ici dès qu'un client achètera vos produits.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Order Details Modal -->
+<div class="modal fade" id="orderDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-receipt me-2"></i>Détails de la commande
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="orderDetailsContent">
+                <!-- Content loaded via AJAX -->
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Chargement...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // View order details
+    function viewOrderDetails(orderId) {
+        const modal = new bootstrap.Modal(document.getElementById('orderDetailsModal'));
+        modal.show();
+        
+        // TODO: Load order details via AJAX
+        document.getElementById('orderDetailsContent').innerHTML = `
+            <div class="text-center py-5">
+                <p class="text-muted">Détails de la commande #${orderId}</p>
+                <p class="small">Fonctionnalité à implémenter</p>
+            </div>
+        `;
+    }
+    
+    // Update order status
+    function updateOrderStatus(orderId, newStatus) {
+        let message = '';
+        
+        if (newStatus === 'confirmed') {
+            message = 'Confirmer cette commande ?';
+        } else if (newStatus === 'in_delivery') {
+            message = 'Marquer comme en livraison ?';
+        } else if (newStatus === 'delivered') {
+            message = 'Marquer comme livrée ? Le paiement sera enregistré.';
+        }
+        
+        if (confirm(message)) {
+            showLoading();
+            
+            fetch(`/vendor/orders/${orderId}/update-status`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ status: newStatus })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showToast('Statut mis à jour', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showToast('Erreur lors de la mise à jour', 'danger');
+            });
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion Boutiques - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-store me-2"></i>Gestion des Boutiques
+            </h2>
+            <p class="text-muted">Validez et gérez toutes les boutiques de la plateforme</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filtres -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <span class="text-muted">Statut:</span>
+                        <a href="{{ url_for('admin.shops') }}" 
+                           class="btn btn-sm {{ 'btn-primary' if not status_filter or status_filter == 'all' else 'btn-outline-secondary' }}">
+                            Tous
+                        </a>
+                        <a href="{{ url_for('admin.shops', status='pending') }}" 
+                           class="btn btn-sm {{ 'btn-warning' if status_filter == 'pending' else 'btn-outline-warning' }}">
+                            En attente
+                        </a>
+                        <a href="{{ url_for('admin.shops', status='approved') }}" 
+                           class="btn btn-sm {{ 'btn-success' if status_filter == 'approved' else 'btn-outline-success' }}">
+                            Approuvées
+                        </a>
+                        <a href="{{ url_for('admin.shops', status='rejected') }}" 
+                           class="btn btn-sm {{ 'btn-danger' if status_filter == 'rejected' else 'btn-outline-danger' }}">
+                            Rejetées
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Liste des boutiques -->
+    {% if shops %}
+    <div class="row g-4 mb-4">
+        {% for shop in shops %}
+        <div class="col-lg-4 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <!-- Bannière ou Logo -->
+                <div class="position-relative" style="height: 120px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    {% if shop.banner %}
+                    <img src="{{ url_for('static', filename=shop.banner) }}" 
+                         class="w-100 h-100" 
+                         style="object-fit: cover;">
+                    {% endif %}
+                    
+                    <!-- Statut badge -->
+                    <div class="position-absolute top-0 end-0 m-2">
+                        {% if shop.approval_status == 'pending' %}
+                            <span class="badge bg-warning">En attente</span>
+                        {% elif shop.approval_status == 'approved' %}
+                            <span class="badge bg-success">Approuvée</span>
+                        {% else %}
+                            <span class="badge bg-danger">Rejetée</span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Logo -->
+                    <div class="position-absolute bottom-0 start-0 m-3">
+                        <img src="{{ url_for('static', filename=shop.logo) if shop.logo else url_for('static', filename='images/defaults/no-image.png') }}" 
+                             class="rounded-circle border border-3 border-white"
+                             width="60"
+                             height="60"
+                             style="object-fit: cover;">
+                    </div>
+                </div>
+                
+                <!-- Body -->
+                <div class="card-body">
+                    <h5 class="card-title mb-2">{{ shop.shop_name }}</h5>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">
+                            <i class="fas fa-user me-1"></i>{{ shop.owner.full_name }}
+                        </small><br>
+                        <small class="text-muted">
+                            <i class="fas fa-envelope me-1"></i>{{ shop.owner.email }}
+                        </small><br>
+                        <small class="text-muted">
+                            <i class="fas fa-map-marker-alt me-1"></i>{{ shop.city or 'Non spécifié' }}
+                        </small>
+                    </div>
+                    
+                    {% if shop.description %}
+                    <p class="text-muted small">{{ shop.description|truncate(100) }}</p>
+                    {% endif %}
+                    
+                    <!-- Stats -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="text-center p-2 bg-light rounded">
+                                <small class="text-muted d-block">Produits</small>
+                                <strong>{{ shop.get_total_products() }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center p-2 bg-light rounded">
+                                <small class="text-muted d-block">Commandes</small>
+                                <strong>{{ shop.get_total_orders() }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Abonnement -->
+                    <div class="alert alert-{{ 'success' if shop.is_subscription_active else 'warning' }} small mb-3">
+                        <strong>Abonnement:</strong> {{ shop.subscription_status }}<br>
+                        {% if shop.days_until_expiration %}
+                            Expire dans {{ shop.days_until_expiration }} jours
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Raison du rejet -->
+                    {% if shop.approval_status == 'rejected' and shop.rejection_reason %}
+                    <div class="alert alert-danger small">
+                        <strong>Raison du rejet:</strong><br>
+                        {{ shop.rejection_reason }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Footer Actions -->
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    {% if shop.approval_status == 'pending' %}
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success" onclick="approveShop({{ shop.id }})">
+                            <i class="fas fa-check me-2"></i>Approuver
+                        </button>
+                        <button class="btn btn-danger" onclick="rejectShop({{ shop.id }})">
+                            <i class="fas fa-times me-2"></i>Rejeter
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('shops.shop_profile', slug=shop.slug) }}" 
+                           class="btn btn-outline-primary btn-sm" target="_blank">
+                            <i class="fas fa-external-link-alt me-2"></i>Voir la boutique
+                        </a>
+                        {% if shop.approval_status == 'approved' %}
+                        <button class="btn btn-outline-danger btn-sm" 
+                                onclick="suspendShop({{ shop.id }})">
+                            <i class="fas fa-ban me-2"></i>Suspendre
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav aria-label="Pagination">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                <a class="page-link" href="{{ url_for('admin.shops', page=pagination.prev_num, status=status_filter) if pagination.has_prev else '#' }}">
+                    Précédent
+                </a>
+            </li>
+            
+            {% for page_num in range(1, pagination.pages + 1) %}
+                {% if page_num == pagination.page %}
+                    <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.shops', page=page_num, status=status_filter) }}">{{ page_num }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+            
+            <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                <a class="page-link" href="{{ url_for('admin.shops', page=pagination.next_num, status=status_filter) if pagination.has_next else '#' }}">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <!-- Aucune boutique -->
+    <div class="text-center py-5">
+        <i class="fas fa-store fa-4x text-muted mb-3"></i>
+        <h4>Aucune boutique {{ status_filter if status_filter and status_filter != 'all' else '' }}</h4>
+        <p class="text-muted">Les nouvelles demandes apparaîtront ici</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Rejet -->
+<div class="modal fade" id="rejectShopModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-times-circle text-danger me-2"></i>Rejeter la boutique
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="rejectShopForm">
+                <div class="modal-body">
+                    <input type="hidden" id="reject_shop_id">
+                    <div class="mb-3">
+                        <label for="rejection_reason" class="form-label">
+                            Raison du rejet <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control" 
+                                  id="rejection_reason" 
+                                  rows="4" 
+                                  placeholder="Expliquez pourquoi la boutique est rejetée..."
+                                  required></textarea>
+                        <div class="form-text">Le propriétaire recevra cette raison par email</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times me-2"></i>Rejeter définitivement
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Approuver une boutique
+    function approveShop(shopId) {
+        if (confirm('Approuver cette boutique ? Le propriétaire sera notifié par email.')) {
+            showLoading();
+            fetch(`/admin/shops/${shopId}/approve`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showToast('Boutique approuvée avec succès', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showToast('Erreur lors de l\'approbation', 'danger');
+            });
+        }
+    }
+    
+    // Rejeter une boutique
+    function rejectShop(shopId) {
+        document.getElementById('reject_shop_id').value = shopId;
+        new bootstrap.Modal(document.getElementById('rejectShopModal')).show();
+    }
+    
+    // Soumettre le rejet
+    document.getElementById('rejectShopForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const shopId = document.getElementById('reject_shop_id').value;
+        const reason = document.getElementById('rejection_reason').value.trim();
+        
+        if (!reason) {
+            alert('Veuillez indiquer une raison');
+            return;
+        }
+        
+        showLoading();
+        fetch(`/admin/shops/${shopId}/reject`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ reason: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                showToast('Boutique rejetée', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.error || 'Erreur', 'danger');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            console.error('Error:', error);
+            showToast('Erreur lors du rejet', 'danger');
+        });
+    });
+    
+    // Suspendre une boutique
+    function suspendShop(shopId) {
+        if (confirm('Suspendre cette boutique ? Elle ne sera plus visible publiquement.')) {
+            showLoading();
+            fetch(`/admin/shops/${shopId}/suspend`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showToast('Boutique suspendue', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showToast('Erreur', 'danger');
+            });
+        }
+    }
+</script>
+{% endblock %}

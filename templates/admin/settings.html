@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Paramètres - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-cog me-2"></i>Paramètres de la Plateforme
+            </h2>
+            <p class="text-muted">Configurez votre marketplace</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    <!-- Stats rapides -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="text-primary">{{ stats.total_users }}</h3>
+                    <p class="text-muted mb-0">Utilisateurs</p>
+                    <small class="text-success">{{ stats.active_users }} actifs</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="text-success">{{ stats.total_shops }}</h3>
+                    <p class="text-muted mb-0">Boutiques</p>
+                    <small class="text-success">{{ stats.active_shops }} actives</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="text-info">{{ stats.total_products }}</h3>
+                    <p class="text-muted mb-0">Produits</p>
+                    <small class="text-success">{{ stats.active_products }} actifs</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <h3 class="text-warning">{{ stats.total_orders }}</h3>
+                    <p class="text-muted mb-0">Commandes</p>
+                    <small class="text-muted">Total</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Paramètres -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-globe me-2"></i>Paramètres généraux
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Les paramètres avancés seront disponibles prochainement
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Nom de la plateforme</label>
+                        <input type="text" class="form-control" value="Marketplace" readonly>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Prix abonnement boutique (FCFA)</label>
+                        <input type="number" class="form-control" value="10000" readonly>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Durée abonnement (jours)</label>
+                        <input type="number" class="form-control" value="365" readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>Sécurité
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>Validation des boutiques</strong><br>
+                                <small class="text-muted">Les boutiques nécessitent une approbation</small>
+                            </div>
+                            <span class="badge bg-success">Activé</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>Validation des produits</strong><br>
+                                <small class="text-muted">Les produits nécessitent une approbation</small>
+                            </div>
+                            <span class="badge bg-success">Activé</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>Vérification email</strong><br>
+                                <small class="text-muted">Email de confirmation à l'inscription</small>
+                            </div>
+                            <span class="badge bg-success">Activé</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-database me-2"></i>Base de données
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Attention !</strong> Les opérations suivantes sont irréversibles
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-danger" disabled>
+                            <i class="fas fa-trash me-2"></i>Nettoyer les logs (À venir)
+                        </button>
+                        <button class="btn btn-outline-warning" disabled>
+                            <i class="fas fa-download me-2"></i>Exporter les données (À venir)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Statistiques
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Chiffre d'affaires total</span>
+                            <strong class="text-primary">{{ stats.total_revenue|format_currency }}</strong>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-primary" style="width: 100%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Taux d'activation utilisateurs</span>
+                            <strong class="text-success">{{ ((stats.active_users / stats.total_users * 100) if stats.total_users > 0 else 0)|round(1) }}%</strong>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" style="width: {{ ((stats.active_users / stats.total_users * 100) if stats.total_users > 0 else 0) }}%"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Taux d'approbation boutiques</span>
+                            <strong class="text-info">{{ ((stats.active_shops / stats.total_shops * 100) if stats.total_shops > 0 else 0)|round(1) }}%</strong>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-info" style="width: {{ ((stats.active_shops / stats.total_shops * 100) if stats.total_shops > 0 else 0) }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

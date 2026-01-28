@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Annonces & Services - Marketplace{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="bg-success text-white py-4">
+    <div class="container">
+        <h1 class="mb-2">
+            <i class="fas fa-bullhorn me-2"></i>Annonces & Services
+        </h1>
+        <p class="mb-0">Trouvez des services et produits uniques près de chez vous</p>
+    </div>
+</div>
+
+<div class="container py-5">
+    <!-- Search & Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-4">
+                            <input type="text"
+                                   class="form-control"
+                                   name="q"
+                                   placeholder="Rechercher..."
+                                   value="{{ request.args.get('q', '') }}">
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-select" name="type">
+                                <option value="">Tous types</option>
+                                <option value="product" {{ 'selected' if request.args.get('type') == 'product' else '' }}>Produits</option>
+                                <option value="service" {{ 'selected' if request.args.get('type') == 'service' else '' }}>Services</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-select" name="city">
+                                <option value="">Toutes villes</option>
+                                <option value="Djibouti" {{ 'selected' if request.args.get('city') == 'Djibouti' else '' }}>Djibouti</option>
+                                <option value="Balbala" {{ 'selected' if request.args.get('city') == 'Balbala' else '' }}>Balbala</option>
+                                <option value="Arta" {{ 'selected' if request.args.get('city') == 'Arta' else '' }}>Arta</option>
+                                <option value="Tadjourah" {{ 'selected' if request.args.get('city') == 'Tadjourah' else '' }}>Tadjourah</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-select" name="sort">
+                                <option value="recent">Plus récents</option>
+                                <option value="price_asc" {{ 'selected' if request.args.get('sort') == 'price_asc' else '' }}>Prix croissant</option>
+                                <option value="price_desc" {{ 'selected' if request.args.get('sort') == 'price_desc' else '' }}>Prix décroissant</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="fas fa-search me-2"></i>Filtrer
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Posts Grid -->
+    {% if posts %}
+    <div class="row g-4 mb-4">
+        {% for post in posts %}
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <!-- Image -->
+                <a href="{{ url_for('posts.post_detail', slug=post.slug) }}">
+                    <img src="{{ url_for('static', filename=post.main_image) if post.main_image else url_for('static', filename='images/defaults/no-image.png') }}"
+                         class="card-img-top"
+                         alt="{{ post.title }}"
+                         style="height: 200px; object-fit: cover;">
+                </a>
+
+                <!-- Type Badge -->
+                <div class="position-absolute top-0 end-0 m-2">
+                    {% if post.post_type == 'service' %}
+                        <span class="badge bg-success">Service</span>
+                    {% else %}
+                        <span class="badge bg-primary">Produit</span>
+                    {% endif %}
+                </div>
+
+                <!-- Body -->
+                <div class="card-body">
+                    <a href="{{ url_for('posts.post_detail', slug=post.slug) }}"
+                       class="text-decoration-none text-dark">
+                        <h6 class="card-title mb-2">{{ post.title|truncate(50) }}</h6>
+                    </a>
+
+                    <div class="mb-2">
+                        <h5 class="text-success mb-0">
+                            {{ post.price|format_currency }}
+                        </h5>
+                        {% if post.negotiable %}
+                        <small class="text-muted">(Négociable)</small>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center text-muted small">
+                        <span>
+                            <i class="fas fa-map-marker-alt me-1"></i>{{ post.city }}
+                        </span>
+                        <span>
+                            <i class="fas fa-eye me-1"></i>{{ post.views_count }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('posts.post_detail', slug=post.slug) }}"
+                           class="btn btn-outline-success btn-sm flex-grow-1">
+                            <i class="fas fa-eye me-1"></i>Voir
+                        </a>
+                        {% if post.contact_phone %}
+                        <a href="tel:{{ post.contact_phone }}"
+                           class="btn btn-success btn-sm">
+                            <i class="fas fa-phone"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination and pagination.pages > 1 %}
+    <nav aria-label="Pagination">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                <a class="page-link" href="{{ url_for('posts.posts_list', page=pagination.prev_num, **request.args) if pagination.has_prev else '#' }}">
+                    Précédent
+                </a>
+            </li>
+
+            {% for page_num in range(1, pagination.pages + 1) %}
+            <li class="page-item {{ 'active' if page_num == pagination.page else '' }}">
+                <a class="page-link" href="{{ url_for('posts.posts_list', page=page_num, **request.args) }}">
+                    {{ page_num }}
+                </a>
+            </li>
+            {% endfor %}
+
+            <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                <a class="page-link" href="{{ url_for('posts.posts_list', page=pagination.next_num, **request.args) if pagination.has_next else '#' }}">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <!-- No Posts -->
+    <div class="text-center py-5">
+        <i class="fas fa-bullhorn fa-4x text-muted mb-3"></i>
+        <h4>Aucune annonce trouvée</h4>
+        <p class="text-muted">Essayez de modifier vos critères de recherche</p>
+
+        {% if current_user.is_authenticated %}
+        <a href="{{ url_for('posts.create_post') }}" class="btn btn-success mt-3">
+            <i class="fas fa-plus me-2"></i>Publier une annonce
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- CTA Section -->
+{% if current_user.is_authenticated %}
+<div class="bg-light py-5">
+    <div class="container text-center">
+        <h3 class="mb-3">Vous avez quelque chose à vendre ou à proposer ?</h3>
+        <p class="text-muted mb-4">Publiez votre annonce gratuitement !</p>
+        <a href="{{ url_for('posts.create_post') }}" class="btn btn-success btn-lg">
+            <i class="fas fa-plus me-2"></i>Créer une annonce
+        </a>
+    </div>
+</div>
+{% else %}
+<div class="bg-light py-5">
+    <div class="container text-center">
+        <h3 class="mb-3">Rejoignez notre communauté !</h3>
+        <p class="text-muted mb-4">Inscrivez-vous pour publier vos annonces</p>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-success btn-lg">
+            <i class="fas fa-user-plus me-2"></i>S'inscrire gratuitement
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Catalogue - Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Accueil</a></li>
+            <li class="breadcrumb-item active">Catalogue</li>
+        </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <h2 class="mb-2">
+                <i class="fas fa-th-large me-2"></i>Catalogue Produits
+            </h2>
+            <p class="text-muted">
+                {{ pagination.total }} produit{{ 's' if pagination.total > 1 else '' }} disponible{{ 's' if pagination.total > 1 else '' }}
+            </p>
+        </div>
+        <div class="col-lg-4">
+            <!-- Sort dropdown -->
+            <div class="d-flex justify-content-end align-items-center gap-2">
+                <label class="text-muted small">Trier par:</label>
+                <select class="form-select form-select-sm" id="sortSelect" style="width: auto;">
+                    <option value="recent" {{ 'selected' if request.args.get('sort_by') == 'recent' else '' }}>Plus récents</option>
+                    <option value="price_asc" {{ 'selected' if request.args.get('sort_by') == 'price_asc' else '' }}>Prix croissant</option>
+                    <option value="price_desc" {{ 'selected' if request.args.get('sort_by') == 'price_desc' else '' }}>Prix décroissant</option>
+                    <option value="popular" {{ 'selected' if request.args.get('sort_by') == 'popular' else '' }}>Populaires</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3 mb-4">
+            <div class="card border-0 shadow-sm sticky-top" style="top: 100px;">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>Filtres
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('products.catalog') }}" id="filterForm">
+                        <!-- Recherche -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small">Recherche</label>
+                            <input type="text"
+                                   class="form-control"
+                                   name="q"
+                                   placeholder="Mot-clé..."
+                                   value="{{ request.args.get('q', '') }}">
+                        </div>
+
+                        <!-- Catégories -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small">Catégorie</label>
+                            <select class="form-select" name="category">
+                                <option value="">Toutes les catégories</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}"
+                                        {{ 'selected' if request.args.get('category')|int == category.id else '' }}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Type -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small">Type</label>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="product_type" value="" id="typeAll"
+                                       {{ 'checked' if not request.args.get('product_type') else '' }}>
+                                <label class="form-check-label" for="typeAll">Tout</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="product_type" value="product" id="typeProduct"
+                                       {{ 'checked' if request.args.get('product_type') == 'product' else '' }}>
+                                <label class="form-check-label" for="typeProduct">Produits</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="product_type" value="service" id="typeService"
+                                       {{ 'checked' if request.args.get('product_type') == 'service' else '' }}>
+                                <label class="form-check-label" for="typeService">Services</label>
+                            </div>
+                        </div>
+
+                        <!-- Prix -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small">Prix (FCFA)</label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number"
+                                           class="form-control form-control-sm"
+                                           name="min_price"
+                                           placeholder="Min"
+                                           value="{{ request.args.get('min_price', '') }}">
+                                </div>
+                                <div class="col-6">
+                                    <input type="number"
+                                           class="form-control form-control-sm"
+                                           name="max_price"
+                                           placeholder="Max"
+                                           value="{{ request.args.get('max_price', '') }}">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Ville -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold small">Ville</label>
+                            <input type="text"
+                                   class="form-control"
+                                   name="city"
+                                   placeholder="Ex: Djibouti"
+                                   value="{{ request.args.get('city', '') }}">
+                        </div>
+
+                        <!-- Boutons -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-2"></i>Appliquer
+                            </button>
+                            <a href="{{ url_for('products.catalog') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Réinitialiser
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Grid -->
+        <div class="col-lg-9">
+            {% if products %}
+            <div class="row g-4 mb-4">
+                {% for product in products %}
+                <div class="col-lg-4 col-md-6">
+                    <div class="card h-100 border-0 shadow-sm hover-lift">
+                        <!-- Image -->
+                        <div class="position-relative">
+                            <a href="{{ url_for('products.product_detail', slug=product.slug) }}">
+                                <img src="{{ url_for('static', filename=product.main_image) if product.main_image else url_for('static', filename='images/defaults/no-image.png') }}"
+                                     class="card-img-top"
+                                     alt="{{ product.title }}"
+                                     style="height: 220px; object-fit: cover;">
+                            </a>
+
+                            <!-- Badges -->
+                            {% if not product.is_in_stock %}
+                                <span class="position-absolute top-0 start-0 m-2 badge bg-danger">
+                                    Rupture de stock
+                                </span>
+                            {% elif product.is_low_stock %}
+                                <span class="position-absolute top-0 start-0 m-2 badge bg-warning">
+                                    Stock limité
+                                </span>
+                            {% endif %}
+
+                            {% if product.product_type == 'service' %}
+                                <span class="position-absolute top-0 end-0 m-2 badge bg-info">
+                                    <i class="fas fa-concierge-bell me-1"></i>Service
+                                </span>
+                            {% endif %}
+
+                            <!-- Favoris -->
+                            {% if current_user.is_authenticated %}
+                            <button class="btn btn-light btn-sm position-absolute bottom-0 end-0 m-2 rounded-circle favorite-btn"
+                                    data-product-id="{{ product.id }}">
+                                <i class="far fa-heart"></i>
+                            </button>
+                            {% endif %}
+                        </div>
+
+                        <!-- Body -->
+                        <div class="card-body">
+                            <!-- Boutique -->
+                            {% if product.shop %}
+                            <div class="mb-2">
+                                <a href="{{ url_for('shops.shop_profile', slug=product.shop.slug) }}"
+                                   class="text-decoration-none text-muted small">
+                                    <i class="fas fa-store me-1"></i>{{ product.shop.shop_name }}
+                                </a>
+                            </div>
+                            {% endif %}
+
+                            <!-- Titre -->
+                            <h6 class="card-title mb-2">
+                                <a href="{{ url_for('products.product_detail', slug=product.slug) }}"
+                                   class="text-decoration-none text-dark">
+                                    {{ product.title|truncate(50) }}
+                                </a>
+                            </h6>
+
+                            <!-- Localisation -->
+                            <p class="text-muted small mb-2">
+                                <i class="fas fa-map-marker-alt me-1"></i>{{ product.city or 'Non spécifié' }}
+                            </p>
+
+                            <!-- Prix et notation -->
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <h5 class="text-primary mb-0">{{ product.price|format_currency }}</h5>
+                                    {% if product.negotiable %}
+                                        <small class="text-muted">Négociable</small>
+                                    {% endif %}
+                                </div>
+
+                                {% if product.average_rating > 0 %}
+                                <div class="text-warning">
+                                    <i class="fas fa-star"></i>
+                                    <small>{{ product.average_rating }}</small>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="card-footer bg-transparent border-0 pt-0">
+                            <a href="{{ url_for('products.product_detail', slug=product.slug) }}"
+                               class="btn btn-primary w-100">
+                                <i class="fas fa-eye me-2"></i>Voir détails
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if pagination.pages > 1 %}
+            <nav aria-label="Pagination">
+                <ul class="pagination justify-content-center">
+                    <!-- Previous -->
+                    <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                        <a class="page-link" href="{{ url_for('products.catalog', page=pagination.prev_num, **request.args) if pagination.has_prev else '#' }}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+
+                    <!-- Pages -->
+                    {% for page_num in range(1, pagination.pages + 1) %}
+                        {% if page_num == pagination.page %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                        {% elif page_num == 1 or page_num == pagination.pages or (page_num >= pagination.page - 2 and page_num <= pagination.page + 2) %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('products.catalog', page=page_num, **request.args) }}">
+                                    {{ page_num }}
+                                </a>
+                            </li>
+                        {% elif page_num == pagination.page - 3 or page_num == pagination.page + 3 %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- Next -->
+                    <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                        <a class="page-link" href="{{ url_for('products.catalog', page=pagination.next_num, **request.args) if pagination.has_next else '#' }}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <!-- Aucun résultat -->
+            <div class="text-center py-5">
+                <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                <h4>Aucun produit trouvé</h4>
+                <p class="text-muted">Essayez de modifier vos filtres ou lancez une nouvelle recherche</p>
+                <a href="{{ url_for('products.catalog') }}" class="btn btn-primary">
+                    <i class="fas fa-redo me-2"></i>Réinitialiser les filtres
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-submit on sort change
+    document.getElementById('sortSelect').addEventListener('change', function() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('sort_by', this.value);
+        url.searchParams.set('page', '1'); // Reset to page 1
+        window.location.href = url.toString();
+    });
+</script>
+{% endblock %}

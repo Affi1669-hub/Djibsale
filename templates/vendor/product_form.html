@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Modifier' if product else 'Nouveau' }} Produit - Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('vendor.dashboard') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('vendor.products_list') }}">Produits</a></li>
+                    <li class="breadcrumb-item active">{{ 'Modifier' if product else 'Nouveau' }}</li>
+                </ol>
+            </nav>
+            <h2>
+                <i class="fas fa-{{ 'edit' if product else 'plus' }} me-2"></i>
+                {{ 'Modifier le produit' if product else 'Nouveau produit' }}
+            </h2>
+        </div>
+    </div>
+    
+    <form method="POST" enctype="multipart/form-data" id="productForm">
+        <div class="row g-4">
+            <!-- Formulaire principal -->
+            <div class="col-lg-8">
+                <!-- Informations de base -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Informations de base
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Titre -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label">
+                                Titre du produit <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="title" 
+                                   name="title" 
+                                   value="{{ product.title if product else '' }}"
+                                   placeholder="Ex: iPhone 15 Pro Max 256GB"
+                                   required>
+                            <div class="form-text">Soyez précis et descriptif (max 255 caractères)</div>
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label">
+                                Description <span class="text-danger">*</span>
+                            </label>
+                            <textarea class="form-control" 
+                                      id="description" 
+                                      name="description" 
+                                      rows="6" 
+                                      placeholder="Décrivez votre produit en détail..."
+                                      required>{{ product.description if product else '' }}</textarea>
+                            <div class="form-text">
+                                Incluez : état, caractéristiques, ce qui est inclus, etc.
+                            </div>
+                        </div>
+                        
+                        <!-- Catégorie -->
+                        <div class="mb-3">
+                            <label for="category_id" class="form-label">
+                                Catégorie <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="category_id" name="category_id" required>
+                                <option value="">Choisir une catégorie</option>
+                                {% for category in categories %}
+                                <option value="{{ category.id }}" 
+                                        {{ 'selected' if product and product.category_id == category.id else '' }}>
+                                    {{ category.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <!-- Type -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Type <span class="text-danger">*</span>
+                            </label>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="product_type" 
+                                               id="type_product" value="product" 
+                                               {{ 'checked' if not product or product.product_type == 'product' else '' }}
+                                               onchange="toggleStockFields()">
+                                        <label class="form-check-label" for="type_product">
+                                            <i class="fas fa-box me-1"></i>Produit physique
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="product_type" 
+                                               id="type_service" value="service"
+                                               {{ 'checked' if product and product.product_type == 'service' else '' }}
+                                               onchange="toggleStockFields()">
+                                        <label class="form-check-label" for="type_service">
+                                            <i class="fas fa-concierge-bell me-1"></i>Service
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Prix et stock -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-dollar-sign me-2"></i>Prix et stock
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Prix -->
+                            <div class="col-md-6 mb-3">
+                                <label for="price" class="form-label">
+                                    Prix (FCFA) <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="price" 
+                                       name="price" 
+                                       value="{{ product.price if product else '' }}"
+                                       min="0"
+                                       step="1"
+                                       required>
+                            </div>
+                            
+                            <!-- Négociable -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Options</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="negotiable" name="negotiable" value="1"
+                                           {{ 'checked' if product and product.negotiable else '' }}>
+                                    <label class="form-check-label" for="negotiable">
+                                        Prix négociable
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stock (seulement pour produits physiques) -->
+                        <div id="stockFields" style="display: {{ 'block' if not product or product.product_type == 'product' else 'none' }}">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="stock_quantity" class="form-label">
+                                        Quantité en stock
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control" 
+                                           id="stock_quantity" 
+                                           name="stock_quantity" 
+                                           value="{{ product.stock_quantity if product else 0 }}"
+                                           min="0">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="low_stock_alert" class="form-label">
+                                        Alerte stock faible
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control" 
+                                           id="low_stock_alert" 
+                                           name="low_stock_alert" 
+                                           value="{{ product.low_stock_alert if product else 5 }}"
+                                           min="0">
+                                    <div class="form-text">Vous serez alerté quand le stock atteint ce seuil</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Images -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-images me-2"></i>Images
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="main_image" class="form-label">
+                                Image principale {{ '<span class="text-danger">*</span>'|safe if not product else '' }}
+                            </label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="main_image" 
+                                   name="main_image" 
+                                   accept="image/*"
+                                   {{ 'required' if not product else '' }}
+                                   onchange="previewImage(this, 'mainImagePreview')">
+                            <div class="form-text">Format JPG, PNG ou WEBP. Max 5MB.</div>
+                            
+                            <!-- Prévisualisation -->
+                            <div id="mainImagePreview" class="mt-3">
+                                {% if product and product.main_image %}
+                                <img src="{{ url_for('static', filename=product.main_image) }}" 
+                                     class="img-thumbnail" 
+                                     style="max-width: 200px;">
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="additional_images" class="form-label">
+                                Images supplémentaires (optionnel)
+                            </label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="additional_images" 
+                                   name="additional_images" 
+                                   accept="image/*"
+                                   multiple
+                                   onchange="previewMultipleImages(this)">
+                            <div class="form-text">Vous pouvez sélectionner plusieurs images</div>
+                            
+                            <!-- Prévisualisation -->
+                            <div id="additionalImagesPreview" class="mt-3 d-flex gap-2 flex-wrap"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Localisation -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-map-marker-alt me-2"></i>Localisation
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="city" class="form-label">Ville</label>
+                            <select class="form-select" id="city" name="city">
+                                <option value="">Non spécifié</option>
+                                <option value="Djibouti" {{ 'selected' if product and product.city == 'Djibouti' else '' }}>Djibouti</option>
+                                <option value="Ali Sabieh" {{ 'selected' if product and product.city == 'Ali Sabieh' else '' }}>Ali Sabieh</option>
+                                <option value="Dikhil" {{ 'selected' if product and product.city == 'Dikhil' else '' }}>Dikhil</option>
+                                <option value="Tadjourah" {{ 'selected' if product and product.city == 'Tadjourah' else '' }}>Tadjourah</option>
+                                <option value="Obock" {{ 'selected' if product and product.city == 'Obock' else '' }}>Obock</option>
+                                <option value="Arta" {{ 'selected' if product and product.city == 'Arta' else '' }}>Arta</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="address" class="form-label">Adresse (optionnel)</label>
+                            <textarea class="form-control" 
+                                      id="address" 
+                                      name="address" 
+                                      rows="2">{{ product.address if product else '' }}</textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- SEO -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-search me-2"></i>SEO & Référencement
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="meta_keywords" class="form-label">Mots-clés</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="meta_keywords" 
+                                   name="meta_keywords" 
+                                   value="{{ product.meta_keywords if product else '' }}"
+                                   placeholder="iphone, smartphone, apple">
+                            <div class="form-text">Séparés par des virgules</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Actions -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save me-2"></i>
+                                {{ 'Mettre à jour' if product else 'Publier le produit' }}
+                            </button>
+                            <a href="{{ url_for('vendor.products_list') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Annuler
+                            </a>
+                        </div>
+                        
+                        {% if product %}
+                        <hr>
+                        <div class="d-grid">
+                            <button type="button" class="btn btn-outline-danger" 
+                                    onclick="deleteProduct({{ product.id }})"
+                                    data-confirm="Êtes-vous sûr de vouloir supprimer ce produit ?">
+                                <i class="fas fa-trash me-2"></i>Supprimer le produit
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Toggle stock fields
+    function toggleStockFields() {
+        const isProduct = document.getElementById('type_product').checked;
+        document.getElementById('stockFields').style.display = isProduct ? 'block' : 'none';
+    }
+    
+    // Prévisualiser l'image principale
+    function previewImage(input, previewId) {
+        const preview = document.getElementById(previewId);
+        
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                preview.innerHTML = `<img src="${e.target.result}" class="img-thumbnail" style="max-width: 200px;">`;
+            };
+            
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    
+    // Prévisualiser les images supplémentaires
+    function previewMultipleImages(input) {
+        const preview = document.getElementById('additionalImagesPreview');
+        preview.innerHTML = '';
+        
+        if (input.files) {
+            Array.from(input.files).forEach(file => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    preview.innerHTML += `<img src="${e.target.result}" class="img-thumbnail" style="max-width: 100px; max-height: 100px;">`;
+                };
+                
+                reader.readAsDataURL(file);
+            });
+        }
+    }
+    
+    // Validation du formulaire
+    document.getElementById('productForm').addEventListener('submit', function(e) {
+        const title = document.getElementById('title').value.trim();
+        const price = document.getElementById('price').value;
+        
+        if (title.length < 10) {
+            e.preventDefault();
+            alert('Le titre doit contenir au moins 10 caractères');
+            return false;
+        }
+        
+        if (price <= 0) {
+            e.preventDefault();
+            alert('Le prix doit être supérieur à 0');
+            return false;
+        }
+        
+        showLoading();
+    });
+    
+    // Supprimer le produit
+    function deleteProduct(productId) {
+        if (confirm('Êtes-vous sûr de vouloir supprimer ce produit ? Cette action est irréversible.')) {
+            fetch(`/vendor/products/${productId}/delete`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = "{{ url_for('vendor.products_list') }}";
+                } else {
+                    alert(data.error || 'Erreur lors de la suppression');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Erreur lors de la suppression');
+            });
+        }
+    }
+</script>
+{% endblock %}

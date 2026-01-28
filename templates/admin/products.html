@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion Produits - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-box me-2"></i>Gestion des Produits
+            </h2>
+            <p class="text-muted">Validez et modérez tous les produits de la plateforme</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filtres -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <span class="text-muted">Filtrer:</span>
+                        <a href="{{ url_for('admin.products') }}" 
+                           class="btn btn-sm {{ 'btn-primary' if not request.args.get('status') else 'btn-outline-secondary' }}">
+                            Tous
+                        </a>
+                        <a href="{{ url_for('admin.products', status='pending') }}" 
+                           class="btn btn-sm {{ 'btn-warning' if request.args.get('status') == 'pending' else 'btn-outline-warning' }}">
+                            En attente
+                        </a>
+                        <a href="{{ url_for('admin.products', status='approved') }}" 
+                           class="btn btn-sm {{ 'btn-success' if request.args.get('status') == 'approved' else 'btn-outline-success' }}">
+                            Approuvés
+                        </a>
+                        <a href="{{ url_for('admin.products', status='rejected') }}" 
+                           class="btn btn-sm {{ 'btn-danger' if request.args.get('status') == 'rejected' else 'btn-outline-danger' }}">
+                            Rejetés
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Liste des produits -->
+    {% if products %}
+    <div class="row g-4 mb-4">
+        {% for product in products %}
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="card border-0 shadow-sm h-100">
+                <!-- Image -->
+                <div class="position-relative">
+                    <img src="{{ url_for('static', filename=product.main_image) if product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                         class="card-img-top" 
+                         alt="{{ product.title }}"
+                         style="height: 180px; object-fit: cover;">
+                    
+                    <!-- Status Badge -->
+                    <div class="position-absolute top-0 start-0 m-2">
+                        {% if product.status == 'pending' %}
+                            <span class="badge bg-warning">À valider</span>
+                        {% elif product.status == 'approved' %}
+                            <span class="badge bg-success">Approuvé</span>
+                        {% else %}
+                            <span class="badge bg-danger">Rejeté</span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Type Badge -->
+                    <div class="position-absolute top-0 end-0 m-2">
+                        {% if product.product_type == 'service' %}
+                            <span class="badge bg-info">Service</span>
+                        {% else %}
+                            <span class="badge bg-primary">Produit</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Body -->
+                <div class="card-body">
+                    <h6 class="card-title mb-2">{{ product.title|truncate(40) }}</h6>
+                    
+                    <div class="mb-2">
+                        <h5 class="text-primary mb-0">{{ product.price|format_currency }}</h5>
+                    </div>
+                    
+                    <div class="small text-muted mb-2">
+                        <i class="fas fa-store me-1"></i>
+                        {% if product.shop %}
+                            {{ product.shop.shop_name }}
+                        {% else %}
+                            {{ product.seller.full_name }}
+                        {% endif %}
+                    </div>
+                    
+                    <div class="small text-muted mb-2">
+                        <i class="fas fa-tag me-1"></i>{{ product.category.name }}
+                    </div>
+                    
+                    <div class="small text-muted">
+                        <i class="fas fa-calendar me-1"></i>{{ product.created_at|timeago }}
+                    </div>
+                    
+                    <!-- Raison du rejet -->
+                    {% if product.status == 'rejected' and product.rejection_reason %}
+                    <div class="alert alert-danger small mt-2 mb-0">
+                        <strong>Raison:</strong> {{ product.rejection_reason|truncate(50) }}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Footer -->
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    {% if product.status == 'pending' %}
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success btn-sm" 
+                                onclick="approveProduct({{ product.id }})">
+                            <i class="fas fa-check me-1"></i>Approuver
+                        </button>
+                        <button class="btn btn-danger btn-sm" 
+                                onclick="rejectProduct({{ product.id }})">
+                            <i class="fas fa-times me-1"></i>Rejeter
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('products.product_detail', slug=product.slug) }}" 
+                           class="btn btn-outline-primary btn-sm" target="_blank">
+                            <i class="fas fa-eye me-1"></i>Voir
+                        </a>
+                        {% if product.status == 'approved' %}
+                        <button class="btn btn-outline-danger btn-sm" 
+                                onclick="deleteProduct({{ product.id }})">
+                            <i class="fas fa-trash me-1"></i>Supprimer
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav aria-label="Pagination">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                <a class="page-link" href="{{ url_for('admin.products', page=pagination.prev_num, **request.args) if pagination.has_prev else '#' }}">
+                    Précédent
+                </a>
+            </li>
+            
+            {% for page_num in range(1, pagination.pages + 1) %}
+                {% if page_num == pagination.page %}
+                    <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.products', page=page_num, **request.args) }}">{{ page_num }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+            
+            <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                <a class="page-link" href="{{ url_for('admin.products', page=pagination.next_num, **request.args) if pagination.has_next else '#' }}">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <!-- Aucun produit -->
+    <div class="text-center py-5">
+        <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+        <h4>Aucun produit à modérer</h4>
+        <p class="text-muted">Les nouveaux produits apparaîtront ici</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Rejet Produit -->
+<div class="modal fade" id="rejectProductModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-times-circle text-danger me-2"></i>Rejeter le produit
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="rejectProductForm">
+                <div class="modal-body">
+                    <input type="hidden" id="reject_product_id">
+                    <div class="mb-3">
+                        <label for="product_rejection_reason" class="form-label">
+                            Raison du rejet <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control" 
+                                  id="product_rejection_reason" 
+                                  rows="4" 
+                                  placeholder="Ex: Image de mauvaise qualité, description incomplète, contenu inapproprié..."
+                                  required></textarea>
+                        <div class="form-text">Le vendeur recevra cette raison</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times me-2"></i>Rejeter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Approuver un produit
+    function approveProduct(productId) {
+        if (confirm('Approuver ce produit ? Il sera visible publiquement.')) {
+            showLoading();
+            fetch(`/admin/products/${productId}/approve`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showToast('Produit approuvé', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showToast('Erreur', 'danger');
+            });
+        }
+    }
+    
+    // Rejeter un produit
+    function rejectProduct(productId) {
+        document.getElementById('reject_product_id').value = productId;
+        new bootstrap.Modal(document.getElementById('rejectProductModal')).show();
+    }
+    
+    // Soumettre le rejet
+    document.getElementById('rejectProductForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const productId = document.getElementById('reject_product_id').value;
+        const reason = document.getElementById('product_rejection_reason').value.trim();
+        
+        if (!reason) {
+            alert('Veuillez indiquer une raison');
+            return;
+        }
+        
+        showLoading();
+        fetch(`/admin/products/${productId}/reject`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ reason: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                showToast('Produit rejeté', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.error || 'Erreur', 'danger');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            console.error('Error:', error);
+            showToast('Erreur', 'danger');
+        });
+    });
+    
+    // Supprimer un produit
+    function deleteProduct(productId) {
+        if (confirm('Supprimer définitivement ce produit ? Cette action est irréversible.')) {
+            showLoading();
+            fetch(`/admin/products/${productId}/delete`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showToast('Produit supprimé', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showToast('Erreur', 'danger');
+            });
+        }
+    }
+</script>
+{% endblock %}

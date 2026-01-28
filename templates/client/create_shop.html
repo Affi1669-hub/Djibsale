@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+
+{% block title %}Créer ma boutique - Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-store me-2"></i>Créer ma boutique
+            </h2>
+            <p class="text-muted">Vendez vos produits de manière professionnelle</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('client.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    {% if current_user.has_shop %}
+    <!-- Already has shop -->
+    <div class="alert alert-info">
+        <i class="fas fa-info-circle me-2"></i>
+        <strong>Vous avez déjà une boutique !</strong> 
+        <a href="{{ url_for('vendor.dashboard') }}" class="alert-link">Accéder à ma boutique</a>
+    </div>
+    {% else %}
+    
+    <!-- Benefits Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm bg-primary text-white">
+                <div class="card-body p-4">
+                    <h4 class="mb-3">
+                        <i class="fas fa-crown me-2"></i>Avantages d'une boutique
+                    </h4>
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <i class="fas fa-infinity fa-2x mb-2"></i>
+                            <h6>Produits illimités</h6>
+                            <small>Ajoutez autant de produits que vous voulez</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <i class="fas fa-chart-line fa-2x mb-2"></i>
+                            <h6>Statistiques</h6>
+                            <small>Suivez vos ventes et performances</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <i class="fas fa-paint-brush fa-2x mb-2"></i>
+                            <h6>Personnalisation</h6>
+                            <small>Logo, bannière et description</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <i class="fas fa-star fa-2x mb-2"></i>
+                            <h6>Visibilité</h6>
+                            <small>Apparaissez dans la liste des boutiques</small>
+                        </div>
+                    </div>
+                    <hr class="my-3 bg-white opacity-25">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">Abonnement : 10 000 FDJ / an</h5>
+                            <small>Soit environ 830 FDJ/mois</small>
+                        </div>
+                        <div>
+                            <small>✓ Annulation possible à tout moment</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Form -->
+        <div class="col-lg-8 mb-4">
+            <form method="POST" enctype="multipart/form-data" id="shopForm">
+                <!-- Step 1: Basic Info -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <span class="badge bg-primary me-2">1</span>
+                            Informations de base
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Shop Name -->
+                        <div class="mb-3">
+                            <label for="shop_name" class="form-label">
+                                Nom de la boutique <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" 
+                                   class="form-control form-control-lg" 
+                                   id="shop_name" 
+                                   name="shop_name"
+                                   placeholder="Ex: TechStore Djibouti"
+                                   minlength="3"
+                                   maxlength="100"
+                                   required>
+                            <div class="form-text">
+                                Choisissez un nom unique et mémorable
+                            </div>
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label">
+                                Description de votre boutique <span class="text-danger">*</span>
+                            </label>
+                            <textarea class="form-control" 
+                                      id="description" 
+                                      name="description"
+                                      rows="5"
+                                      placeholder="Présentez votre boutique, vos produits, votre expertise..."
+                                      minlength="20"
+                                      required></textarea>
+                            <div class="form-text">
+                                Minimum 20 caractères. Convainquez vos futurs clients !
+                                <span class="float-end" id="descCounter">0 caractères</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 2: Contact -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <span class="badge bg-primary me-2">2</span>
+                            Coordonnées
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <!-- Phone -->
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label">
+                                    Téléphone <span class="text-danger">*</span>
+                                </label>
+                                <input type="tel" 
+                                       class="form-control" 
+                                       id="phone" 
+                                       name="phone"
+                                       placeholder="77 XX XX XX"
+                                       value="{{ current_user.phone or '' }}"
+                                       required>
+                            </div>
+                            
+                            <!-- City -->
+                            <div class="col-md-6 mb-3">
+                                <label for="city" class="form-label">
+                                    Ville <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="city" name="city" required>
+                                    <option value="">Sélectionner...</option>
+                                    <option value="Djibouti">Djibouti</option>
+                                    <option value="Balbala">Balbala</option>
+                                    <option value="Arta">Arta</option>
+                                    <option value="Tadjourah">Tadjourah</option>
+                                    <option value="Obock">Obock</option>
+                                    <option value="Dikhil">Dikhil</option>
+                                    <option value="Ali Sabieh">Ali Sabieh</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Address -->
+                        <div class="mb-3">
+                            <label for="address" class="form-label">
+                                Adresse complète
+                            </label>
+                            <textarea class="form-control" 
+                                      id="address" 
+                                      name="address"
+                                      rows="2"
+                                      placeholder="Quartier, rue, point de repère..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 3: Visuals -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <span class="badge bg-primary me-2">3</span>
+                            Personnalisation (optionnel)
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Vous pourrez ajouter votre logo et bannière plus tard depuis les paramètres
+                        </div>
+                        
+                        <!-- Logo -->
+                        <div class="mb-3">
+                            <label for="logo" class="form-label">
+                                <i class="fas fa-image me-1"></i>Logo de la boutique
+                            </label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="logo" 
+                                   name="logo"
+                                   accept="image/*"
+                                   onchange="previewLogo(this)">
+                            <div class="form-text">Format carré recommandé (200x200px). JPG, PNG ou WebP</div>
+                            
+                            <!-- Logo Preview -->
+                            <div id="logoPreview" class="mt-3" style="display: none;">
+                                <img src="" class="rounded-circle border" width="100" height="100" style="object-fit: cover;">
+                            </div>
+                        </div>
+                        
+                        <!-- Banner -->
+                        <div class="mb-3">
+                            <label for="banner" class="form-label">
+                                <i class="fas fa-image me-1"></i>Bannière
+                            </label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="banner" 
+                                   name="banner"
+                                   accept="image/*"
+                                   onchange="previewBanner(this)">
+                            <div class="form-text">Format panoramique recommandé (1200x400px)</div>
+                            
+                            <!-- Banner Preview -->
+                            <div id="bannerPreview" class="mt-3" style="display: none;">
+                                <img src="" class="img-fluid rounded" style="max-height: 200px;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 4: Payment -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <span class="badge bg-primary me-2">4</span>
+                            Paiement
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-credit-card me-2"></i>Abonnement annuel</h6>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span>Abonnement boutique (1 an)</span>
+                                <strong class="fs-5">10 000 FDJ</strong>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span><strong>Total à payer</strong></span>
+                                <strong class="fs-4 text-primary">10 000 FDJ</strong>
+                            </div>
+                        </div>
+                        
+                        <!-- Payment Method -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Méthode de paiement <span class="text-danger">*</span>
+                            </label>
+                            <div class="list-group">
+                                <label class="list-group-item">
+                                    <input class="form-check-input me-2" type="radio" name="payment_method" value="cod" checked>
+                                    <strong>Paiement à la validation</strong>
+                                    <p class="mb-0 small text-muted">
+                                        Notre équipe vous contactera pour organiser le paiement
+                                    </p>
+                                </label>
+                                <label class="list-group-item">
+                                    <input class="form-check-input me-2" type="radio" name="payment_method" value="mobile" disabled>
+                                    <strong>Mobile Money</strong>
+                                    <span class="badge bg-secondary ms-2">Bientôt</span>
+                                    <p class="mb-0 small text-muted">
+                                        EVC Plus, Orange Money (prochainement)
+                                    </p>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Terms & Submit -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="terms" required>
+                            <label class="form-check-label" for="terms">
+                                J'accepte les <a href="#" class="text-decoration-none">conditions générales</a> 
+                                et la <a href="#" class="text-decoration-none">politique de confidentialité</a>
+                            </label>
+                        </div>
+                        
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" id="subscription_terms" required>
+                            <label class="form-check-label" for="subscription_terms">
+                                Je comprends que l'abonnement est <strong>annuel (10 000 FDJ)</strong> 
+                                et que ma boutique sera désactivée après expiration
+                            </label>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('client.dashboard') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Annuler
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-check me-2"></i>Créer ma boutique
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- FAQ -->
+            <div class="card border-0 shadow-sm mb-4 sticky-top" style="top: 100px;">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-question-circle me-2"></i>Questions fréquentes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="accordion accordion-flush" id="faqAccordion">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                    Combien coûte une boutique ?
+                                </button>
+                            </h2>
+                            <div id="faq1" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    L'abonnement coûte <strong>10 000 FDJ par an</strong>, soit environ 830 FDJ/mois. Aucun frais caché.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                    Combien de produits puis-je vendre ?
+                                </button>
+                            </h2>
+                            <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    <strong>Illimité !</strong> Vous pouvez ajouter autant de produits que vous voulez.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                    Quand ma boutique sera-t-elle active ?
+                                </button>
+                            </h2>
+                            <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Après validation par notre équipe (généralement <strong>sous 24h</strong>) et confirmation du paiement.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                                    Puis-je annuler mon abonnement ?
+                                </button>
+                            </h2>
+                            <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+                                <div class="accordion-body">
+                                    Oui, à tout moment. Votre boutique restera active jusqu'à la fin de la période payée.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Character counter
+    document.getElementById('description')?.addEventListener('input', function() {
+        document.getElementById('descCounter').textContent = this.value.length + ' caractères';
+    });
+    
+    // Preview logo
+    function previewLogo(input) {
+        const preview = document.getElementById('logoPreview');
+        const img = preview.querySelector('img');
+        
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                preview.style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    
+    // Preview banner
+    function previewBanner(input) {
+        const preview = document.getElementById('bannerPreview');
+        const img = preview.querySelector('img');
+        
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                preview.style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    
+    // Form validation
+    document.getElementById('shopForm')?.addEventListener('submit', function(e) {
+        const shopName = document.getElementById('shop_name').value;
+        const description = document.getElementById('description').value;
+        
+        if (shopName.length < 3) {
+            e.preventDefault();
+            showToast('Le nom de la boutique doit contenir au moins 3 caractères', 'warning');
+            return false;
+        }
+        
+        if (description.length < 20) {
+            e.preventDefault();
+            showToast('La description doit contenir au moins 20 caractères', 'warning');
+            return false;
+        }
+        
+        showLoading();
+    });
+</script>
+{% endblock %}

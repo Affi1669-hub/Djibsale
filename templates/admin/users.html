@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion Utilisateurs - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-users me-2"></i>Gestion des Utilisateurs
+            </h2>
+            <p class="text-muted">Gérez tous les utilisateurs de la plateforme</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filtres et recherche -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-6">
+                            <input type="text" 
+                                   class="form-control" 
+                                   name="search" 
+                                   placeholder="Rechercher par email, nom..."
+                                   value="{{ search }}">
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" name="role">
+                                <option value="">Tous les rôles</option>
+                                <option value="user" {{ 'selected' if role_filter == 'user' else '' }}>Utilisateurs</option>
+                                <option value="admin" {{ 'selected' if role_filter == 'admin' else '' }}>Admins</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search me-2"></i>Rechercher
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Table des utilisateurs -->
+    {% if users %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Utilisateur</th>
+                            <th>Email</th>
+                            <th>Rôle</th>
+                            <th>Statut</th>
+                            <th>Boutique</th>
+                            <th>Inscription</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <img src="{{ url_for('static', filename='uploads/profiles/' + user.avatar) }}" 
+                                         class="rounded-circle me-2"
+                                         width="40"
+                                         height="40"
+                                         onerror="this.src='{{ url_for('static', filename='images/defaults/default-avatar.png') }}'"
+                                         style="object-fit: cover;">
+                                    <div>
+                                        <strong>{{ user.full_name }}</strong>
+                                        {% if user.is_email_verified %}
+                                            <i class="fas fa-check-circle text-success small" title="Email vérifié"></i>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ user.email }}</td>
+                            <td>
+                                {% if user.is_admin %}
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-crown me-1"></i>Admin
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">User</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if user.is_active %}
+                                    <span class="badge bg-success">Actif</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Inactif</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if user.has_shop %}
+                                    <i class="fas fa-store text-success me-1"></i>
+                                    {{ user.active_shop.shop_name if user.active_shop else 'Oui' }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ user.created_at.strftime('%d/%m/%Y') }}</small>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    {% if not user.is_admin or user.id != current_user.id %}
+                                    <button class="btn btn-outline-{{ 'danger' if user.is_active else 'success' }}" 
+                                            onclick="toggleUserStatus({{ user.id }})">
+                                        <i class="fas fa-{{ 'ban' if user.is_active else 'check' }}"></i>
+                                    </button>
+                                    {% endif %}
+                                    <button class="btn btn-outline-info" 
+                                            onclick="viewUserDetails({{ user.id }})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav aria-label="Pagination" class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                <a class="page-link" href="{{ url_for('admin.users', page=pagination.prev_num, search=search, role=role_filter) if pagination.has_prev else '#' }}">
+                    Précédent
+                </a>
+            </li>
+            
+            {% for page_num in range(1, pagination.pages + 1) %}
+                {% if page_num == pagination.page %}
+                    <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.users', page=page_num, search=search, role=role_filter) }}">{{ page_num }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+            
+            <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                <a class="page-link" href="{{ url_for('admin.users', page=pagination.next_num, search=search, role=role_filter) if pagination.has_next else '#' }}">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <!-- Aucun utilisateur -->
+    <div class="text-center py-5">
+        <i class="fas fa-users fa-4x text-muted mb-3"></i>
+        <h4>Aucun utilisateur trouvé</h4>
+        <p class="text-muted">Essayez de modifier vos critères de recherche</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Activer/Désactiver un utilisateur
+    function toggleUserStatus(userId) {
+        if (confirm('Changer le statut de cet utilisateur ?')) {
+            showLoading();
+            fetch(`/admin/users/${userId}/toggle-status`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showToast('Erreur', 'danger');
+            });
+        }
+    }
+    
+    // Voir les détails d'un utilisateur
+    function viewUserDetails(userId) {
+        // TODO: Implémenter modal avec détails
+        alert('Fonctionnalité à venir');
+    }
+</script>
+{% endblock %}

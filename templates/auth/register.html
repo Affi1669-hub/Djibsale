@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Inscription - Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <!-- Card -->
+            <div class="card shadow-lg border-0 rounded-lg">
+                <div class="card-header bg-success text-white text-center py-4">
+                    <h3 class="mb-0">
+                        <i class="fas fa-user-plus me-2"></i>Créer un compte
+                    </h3>
+                </div>
+                
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+                        <div class="row">
+                            <!-- Prénom -->
+                            <div class="col-md-6 mb-3">
+                                <label for="first_name" class="form-label">
+                                    <i class="fas fa-user me-1"></i>Prénom *
+                                </label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="first_name" 
+                                       name="first_name" 
+                                       placeholder="Jean"
+                                       required>
+                            </div>
+                            
+                            <!-- Nom -->
+                            <div class="col-md-6 mb-3">
+                                <label for="last_name" class="form-label">
+                                    <i class="fas fa-user me-1"></i>Nom *
+                                </label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="last_name" 
+                                       name="last_name" 
+                                       placeholder="Dupont"
+                                       required>
+                            </div>
+                        </div>
+                        
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label">
+                                <i class="fas fa-envelope me-1"></i>Email *
+                            </label>
+                            <input type="email" 
+                                   class="form-control" 
+                                   id="email" 
+                                   name="email" 
+                                   placeholder="votre@email.com"
+                                   required>
+                            <div class="form-text">Vous recevrez un email de confirmation</div>
+                        </div>
+                        
+                        <!-- Téléphone -->
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">
+                                <i class="fas fa-phone me-1"></i>Téléphone
+                            </label>
+                            <input type="tel" 
+                                   class="form-control" 
+                                   id="phone" 
+                                   name="phone" 
+                                   placeholder="77 12 34 56">
+                        </div>
+                        
+                        <!-- Mot de passe -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label">
+                                <i class="fas fa-lock me-1"></i>Mot de passe *
+                            </label>
+                            <div class="input-group">
+                                <input type="password" 
+                                       class="form-control" 
+                                       id="password" 
+                                       name="password" 
+                                       placeholder="••••••••"
+                                       required>
+                                <button class="btn btn-outline-secondary" 
+                                        type="button" 
+                                        id="togglePassword">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="form-text">Minimum 8 caractères</div>
+                            
+                            <!-- Password strength indicator -->
+                            <div class="progress mt-2" style="height: 5px;">
+                                <div class="progress-bar" 
+                                     id="passwordStrength" 
+                                     role="progressbar" 
+                                     style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Confirmation mot de passe -->
+                        <div class="mb-3">
+                            <label for="password_confirm" class="form-label">
+                                <i class="fas fa-lock me-1"></i>Confirmer le mot de passe *
+                            </label>
+                            <input type="password" 
+                                   class="form-control" 
+                                   id="password_confirm" 
+                                   name="password_confirm" 
+                                   placeholder="••••••••"
+                                   required>
+                        </div>
+                        
+                        <!-- Terms checkbox -->
+                        <div class="form-check mb-4">
+                            <input type="checkbox" 
+                                   class="form-check-input" 
+                                   id="terms" 
+                                   required>
+                            <label class="form-check-label" for="terms">
+                                J'accepte les <a href="#" target="_blank">conditions d'utilisation</a> 
+                                et la <a href="#" target="_blank">politique de confidentialité</a>
+                            </label>
+                        </div>
+                        
+                        <!-- Submit button -->
+                        <button type="submit" class="btn btn-success btn-lg w-100 mb-3">
+                            <i class="fas fa-user-plus me-2"></i>Créer mon compte
+                        </button>
+                        
+                        <!-- Login link -->
+                        <div class="text-center">
+                            <p class="mb-0">Vous avez déjà un compte ?</p>
+                            <a href="{{ url_for('auth.login') }}" 
+                               class="btn btn-outline-primary btn-lg w-100 mt-2">
+                                <i class="fas fa-sign-in-alt me-2"></i>Se connecter
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Toggle password visibility
+    document.getElementById('togglePassword').addEventListener('click', function() {
+        const passwordInput = document.getElementById('password');
+        const icon = this.querySelector('i');
+        
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+        } else {
+            passwordInput.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+        }
+    });
+    
+    // Password strength indicator
+    document.getElementById('password').addEventListener('input', function() {
+        const password = this.value;
+        const strengthBar = document.getElementById('passwordStrength');
+        
+        let strength = 0;
+        
+        // Critères
+        if (password.length >= 8) strength += 25;
+        if (password.match(/[a-z]/) && password.match(/[A-Z]/)) strength += 25;
+        if (password.match(/[0-9]/)) strength += 25;
+        if (password.match(/[^a-zA-Z0-9]/)) strength += 25;
+        
+        // Mise à jour de la barre
+        strengthBar.style.width = strength + '%';
+        
+        // Couleur selon la force
+        if (strength <= 25) {
+            strengthBar.className = 'progress-bar bg-danger';
+        } else if (strength <= 50) {
+            strengthBar.className = 'progress-bar bg-warning';
+        } else if (strength <= 75) {
+            strengthBar.className = 'progress-bar bg-info';
+        } else {
+            strengthBar.className = 'progress-bar bg-success';
+        }
+    });
+    
+    // Validation du formulaire
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        const password = document.getElementById('password').value;
+        const passwordConfirm = document.getElementById('password_confirm').value;
+        
+        if (password !== passwordConfirm) {
+            e.preventDefault();
+            alert('Les mots de passe ne correspondent pas !');
+            return false;
+        }
+        
+        if (password.length < 8) {
+            e.preventDefault();
+            alert('Le mot de passe doit contenir au moins 8 caractères !');
+            return false;
+        }
+    });
+</script>
+{% endblock %}

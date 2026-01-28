@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion Annonces - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-bullhorn me-2"></i>Gestion des Annonces
+            </h2>
+            <p class="text-muted">Validez et modérez toutes les annonces de la plateforme</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                        <span class="text-muted">Filtrer:</span>
+                        <a href="{{ url_for('admin.posts') }}"
+                           class="btn btn-sm {{ 'btn-primary' if not request.args.get('status') else 'btn-outline-secondary' }}">
+                            Tous
+                        </a>
+                        <a href="{{ url_for('admin.posts', status='pending') }}"
+                           class="btn btn-sm {{ 'btn-warning' if request.args.get('status') == 'pending' else 'btn-outline-warning' }}">
+                            En attente
+                        </a>
+                        <a href="{{ url_for('admin.posts', status='approved') }}"
+                           class="btn btn-sm {{ 'btn-success' if request.args.get('status') == 'approved' else 'btn-outline-success' }}">
+                            Approuvés
+                        </a>
+                        <a href="{{ url_for('admin.posts', status='rejected') }}"
+                           class="btn btn-sm {{ 'btn-danger' if request.args.get('status') == 'rejected' else 'btn-outline-danger' }}">
+                            Rejetés
+                        </a>
+                        <a href="{{ url_for('admin.posts', status='sold') }}"
+                           class="btn btn-sm {{ 'btn-secondary' if request.args.get('status') == 'sold' else 'btn-outline-secondary' }}">
+                            Vendus
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des posts -->
+    {% if posts %}
+    <div class="row g-4 mb-4">
+        {% for post in posts %}
+        <div class="col-lg-3 col-md-4 col-sm-6">
+            <div class="card border-0 shadow-sm h-100">
+                <!-- Image -->
+                <div class="position-relative">
+                    <img src="{{ url_for('static', filename=post.main_image) if post.main_image else url_for('static', filename='images/defaults/no-image.png') }}"
+                         class="card-img-top"
+                         alt="{{ post.title }}"
+                         style="height: 180px; object-fit: cover;">
+
+                    <!-- Status Badge -->
+                    <div class="position-absolute top-0 start-0 m-2">
+                        {% if post.status == 'pending' %}
+                            <span class="badge bg-warning">À valider</span>
+                        {% elif post.status == 'approved' %}
+                            <span class="badge bg-success">Approuvé</span>
+                        {% elif post.status == 'sold' %}
+                            <span class="badge bg-secondary">Vendu</span>
+                        {% else %}
+                            <span class="badge bg-danger">Rejeté</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Type Badge -->
+                    <div class="position-absolute top-0 end-0 m-2">
+                        {% if post.post_type == 'service' %}
+                            <span class="badge bg-info">Service</span>
+                        {% else %}
+                            <span class="badge bg-primary">Produit</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="card-body">
+                    <h6 class="card-title mb-2">{{ post.title|truncate(40) }}</h6>
+
+                    <div class="mb-2">
+                        <h5 class="text-success mb-0">
+                            {{ post.price|format_currency }}
+                        </h5>
+                        {% if post.negotiable %}
+                        <small class="text-muted">(Négociable)</small>
+                        {% endif %}
+                    </div>
+
+                    <!-- Author Info -->
+                    <div class="mb-2">
+                        <small class="text-muted">
+                            <i class="fas fa-user me-1"></i>
+                            {{ post.author.full_name }}
+                        </small>
+                    </div>
+
+                    <div class="small text-muted mb-2">
+                        <i class="fas fa-tag me-1"></i>{{ post.category.name }}
+                    </div>
+
+                    <div class="small text-muted mb-2">
+                        <i class="fas fa-map-marker-alt me-1"></i>{{ post.city or 'Non spécifié' }}
+                    </div>
+
+                    <div class="small text-muted">
+                        <i class="fas fa-calendar me-1"></i>{{ post.created_at|timeago }}
+                    </div>
+
+                    <!-- Raison du rejet -->
+                    {% if post.status == 'rejected' and post.rejection_reason %}
+                    <div class="alert alert-danger small mt-2 mb-0">
+                        <strong>Raison:</strong> {{ post.rejection_reason|truncate(50) }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Footer -->
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    {% if post.status == 'pending' %}
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success btn-sm"
+                                onclick="approvePost({{ post.id }})">
+                            <i class="fas fa-check me-1"></i>Approuver
+                        </button>
+                        <button class="btn btn-danger btn-sm"
+                                onclick="rejectPost({{ post.id }})">
+                            <i class="fas fa-times me-1"></i>Rejeter
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('posts.post_detail', slug=post.slug) }}"
+                           class="btn btn-outline-primary btn-sm" target="_blank">
+                            <i class="fas fa-eye me-1"></i>Voir
+                        </a>
+                        {% if post.status == 'approved' %}
+                        <button class="btn btn-outline-danger btn-sm"
+                                onclick="deletePost({{ post.id }})">
+                            <i class="fas fa-trash me-1"></i>Supprimer
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav aria-label="Pagination">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                <a class="page-link" href="{{ url_for('admin.posts', page=pagination.prev_num, **request.args) if pagination.has_prev else '#' }}">
+                    Précédent
+                </a>
+            </li>
+
+            {% for page_num in range(1, pagination.pages + 1) %}
+                {% if page_num == pagination.page %}
+                    <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+                {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.posts', page=page_num, **request.args) }}">{{ page_num }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+
+            <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                <a class="page-link" href="{{ url_for('admin.posts', page=pagination.next_num, **request.args) if pagination.has_next else '#' }}">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <!-- Aucun post -->
+    <div class="text-center py-5">
+        <i class="fas fa-bullhorn fa-4x text-muted mb-3"></i>
+        <h4>Aucune annonce à modérer</h4>
+        <p class="text-muted">Les nouvelles annonces apparaîtront ici</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal Rejet Post -->
+<div class="modal fade" id="rejectPostModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-times-circle text-danger me-2"></i>Rejeter l'annonce
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="rejectPostForm">
+                <div class="modal-body">
+                    <input type="hidden" id="reject_post_id">
+                    <div class="mb-3">
+                        <label for="post_rejection_reason" class="form-label">
+                            Raison du rejet <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control"
+                                  id="post_rejection_reason"
+                                  rows="4"
+                                  placeholder="Ex: Photos de mauvaise qualité, description incomplète, contenu inapproprié..."
+                                  required></textarea>
+                        <div class="form-text">L'auteur recevra cette raison</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times me-2"></i>Rejeter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Approuver un post
+    function approvePost(postId) {
+        if (confirm('Approuver cette annonce ? Elle sera visible publiquement.')) {
+            showLoading();
+            fetch(`/admin/posts/${postId}/approve`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showToast('Annonce approuvée', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showToast('Erreur', 'danger');
+            });
+        }
+    }
+
+    // Rejeter un post
+    function rejectPost(postId) {
+        document.getElementById('reject_post_id').value = postId;
+        new bootstrap.Modal(document.getElementById('rejectPostModal')).show();
+    }
+
+    // Soumettre le rejet
+    document.getElementById('rejectPostForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const postId = document.getElementById('reject_post_id').value;
+        const reason = document.getElementById('post_rejection_reason').value.trim();
+
+        if (!reason) {
+            alert('Veuillez indiquer une raison');
+            return;
+        }
+
+        showLoading();
+        fetch(`/admin/posts/${postId}/reject`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ reason: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            if (data.success) {
+                showToast('Annonce rejetée', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.error || 'Erreur', 'danger');
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            console.error('Error:', error);
+            showToast('Erreur', 'danger');
+        });
+    });
+
+    // Supprimer un post
+    function deletePost(postId) {
+        if (confirm('Supprimer définitivement cette annonce ? Cette action est irréversible.')) {
+            showLoading();
+            fetch(`/admin/posts/${postId}/delete`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showToast('Annonce supprimée', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                console.error('Error:', error);
+                showToast('Erreur', 'danger');
+            });
+        }
+    }
+</script>
+{% endblock %}

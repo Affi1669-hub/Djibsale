@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}Accueil - Marketplace{% endblock %}
+
+{% block content %}
+
+<!-- Hero Section -->
+<section class="hero-section bg-primary text-white py-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <div class="container py-5">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <h1 class="display-4 fw-bold mb-4">
+                    Achetez & Vendez en toute simplicité
+                </h1>
+                <p class="lead mb-4">
+                    Découvrez des milliers de produits et services. Créez votre boutique en ligne 
+                    et développez votre business.
+                </p>
+                <div class="d-flex gap-3">
+                    <a href="{{ url_for('products.catalog') }}" class="btn btn-light btn-lg">
+                        <i class="fas fa-search me-2"></i>Explorer
+                    </a>
+                    {% if not current_user.is_authenticated %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-store me-2"></i>Créer ma boutique
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <img src="{{ url_for('static', filename='images/hero-illustration.svg') }}" 
+                     alt="Shopping" 
+                     class="img-fluid"
+                     onerror="this.style.display='none'">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Catégories populaires -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Catégories populaires</h2>
+        <div class="row g-4">
+            {% for category in categories[:6] %}
+            <div class="col-lg-2 col-md-4 col-6">
+                <a href="{{ url_for('products.catalog', category=category.id) }}" 
+                   class="text-decoration-none">
+                    <div class="card h-100 border-0 shadow-sm text-center hover-lift">
+                        <div class="card-body">
+                            <div class="category-icon mb-3">
+                                <i class="fas {{ category.icon }} fa-3x text-primary"></i>
+                            </div>
+                            <h6 class="card-title mb-0">{{ category.name }}</h6>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Produits récents -->
+<section class="py-5">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Nouveautés</h2>
+            <a href="{{ url_for('products.catalog') }}" class="btn btn-outline-primary">
+                Voir tout <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+        
+        <div class="row g-4">
+            {% for product in recent_products %}
+            <div class="col-lg-3 col-md-4 col-sm-6">
+                <div class="card h-100 border-0 shadow-sm hover-lift">
+                    <!-- Image -->
+                    <div class="position-relative">
+                        <img src="{{ url_for('static', filename=product.main_image) if product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                             class="card-img-top" 
+                             alt="{{ product.title }}"
+                             style="height: 200px; object-fit: cover;">
+                        
+                        <!-- Badge si nouveau -->
+                        <span class="position-absolute top-0 end-0 m-2 badge bg-success">
+                            Nouveau
+                        </span>
+                        
+                        <!-- Bouton favoris -->
+                        {% if current_user.is_authenticated %}
+                        <button class="btn btn-light btn-sm position-absolute bottom-0 end-0 m-2 rounded-circle favorite-btn" 
+                                data-product-id="{{ product.id }}">
+                            <i class="far fa-heart"></i>
+                        </button>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Body -->
+                    <div class="card-body">
+                        <h6 class="card-title text-truncate">
+                            <a href="{{ url_for('products.product_detail', slug=product.slug) }}" 
+                               class="text-decoration-none text-dark">
+                                {{ product.title }}
+                            </a>
+                        </h6>
+                        
+                        <p class="text-muted small mb-2">
+                            <i class="fas fa-map-marker-alt me-1"></i>{{ product.city or 'Non spécifié' }}
+                        </p>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="text-primary mb-0">{{ product.price|format_currency }}</h5>
+                            
+                            {% if product.average_rating > 0 %}
+                            <div class="text-warning small">
+                                <i class="fas fa-star"></i> {{ product.average_rating }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Footer -->
+                    <div class="card-footer bg-transparent border-0 pt-0">
+                        <a href="{{ url_for('products.product_detail', slug=product.slug) }}" 
+                           class="btn btn-outline-primary w-100">
+                            <i class="fas fa-eye me-2"></i>Voir détails
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Pourquoi nous choisir -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center mb-5">Pourquoi Marketplace ?</h2>
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <div class="text-center">
+                    <div class="feature-icon bg-primary text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" 
+                         style="width: 80px; height: 80px;">
+                        <i class="fas fa-shield-alt fa-2x"></i>
+                    </div>
+                    <h5>Sécurisé</h5>
+                    <p class="text-muted">
+                        Paiement à la livraison (COD). Vos transactions sont sécurisées.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6">
+                <div class="text-center">
+                    <div class="feature-icon bg-success text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" 
+                         style="width: 80px; height: 80px;">
+                        <i class="fas fa-truck fa-2x"></i>
+                    </div>
+                    <h5>Livraison rapide</h5>
+                    <p class="text-muted">
+                        Livraison partout en Djibouti. Suivi en temps réel de vos commandes.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-6">
+                <div class="text-center">
+                    <div class="feature-icon bg-warning text-white rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" 
+                         style="width: 80px; height: 80px;">
+                        <i class="fas fa-headset fa-2x"></i>
+                    </div>
+                    <h5>Support 24/7</h5>
+                    <p class="text-muted">
+                        Notre équipe est disponible pour vous aider à tout moment.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section class="py-5 bg-primary text-white">
+    <div class="container text-center">
+        <h2 class="mb-4">Prêt à commencer ?</h2>
+        <p class="lead mb-4">
+            Créez votre boutique en ligne dès aujourd'hui et atteignez des milliers de clients.
+        </p>
+        {% if not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg">
+            <i class="fas fa-rocket me-2"></i>Démarrer maintenant
+        </a>
+        {% else %}
+        <a href="{{ url_for('client.dashboard') }}" class="btn btn-light btn-lg">
+            <i class="fas fa-tachometer-alt me-2"></i>Accéder au dashboard
+        </a>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hover-lift {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .hover-lift:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+    
+    .favorite-btn {
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .card:hover .favorite-btn {
+        opacity: 1;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Gestion des favoris
+    document.querySelectorAll('.favorite-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const productId = this.dataset.productId;
+            const icon = this.querySelector('i');
+            
+            // Toggle favoris (à implémenter avec AJAX)
+            if (icon.classList.contains('far')) {
+                icon.classList.remove('far');
+                icon.classList.add('fas');
+                icon.style.color = 'red';
+            } else {
+                icon.classList.remove('fas');
+                icon.classList.add('far');
+                icon.style.color = '';
+            }
+        });
+    });
+</script>
+{% endblock %}

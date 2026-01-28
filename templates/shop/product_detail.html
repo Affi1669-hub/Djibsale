@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.title }} - Marketplace{% endblock %}
+
+{% block meta_description %}{{ product.description[:150] }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Accueil</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('products.catalog') }}">Catalogue</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('products.catalog', category=product.category_id) }}">{{ product.category.name }}</a></li>
+            <li class="breadcrumb-item active">{{ product.title }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row g-4">
+        <!-- Images Section -->
+        <div class="col-lg-6">
+            <div class="sticky-top" style="top: 100px;">
+                <!-- Image principale -->
+                <div class="card border-0 shadow-sm mb-3">
+                    <img src="{{ url_for('static', filename=product.main_image) if product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                         class="card-img-top" 
+                         alt="{{ product.title }}"
+                         id="mainImage"
+                         style="height: 400px; object-fit: cover;">
+                </div>
+                
+                <!-- Miniatures -->
+                {% if product.images.count() > 0 %}
+                <div class="d-flex gap-2 overflow-auto">
+                    <!-- Image principale en miniature -->
+                    <img src="{{ url_for('static', filename=product.main_image) if product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                         class="img-thumbnail thumbnail-select"
+                         style="width: 80px; height: 80px; object-fit: cover; cursor: pointer;"
+                         onclick="changeMainImage(this.src)">
+                    
+                    <!-- Autres images -->
+                    {% for img in product.images.all() %}
+                    <img src="{{ url_for('static', filename=img.image_url) }}" 
+                         class="img-thumbnail thumbnail-select"
+                         style="width: 80px; height: 80px; object-fit: cover; cursor: pointer;"
+                         onclick="changeMainImage(this.src)">
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Product Info -->
+        <div class="col-lg-6">
+            <!-- Titre et badges -->
+            <div class="mb-3">
+                <h1 class="h2 mb-2">{{ product.title }}</h1>
+                
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    {% if product.product_type == 'service' %}
+                        <span class="badge bg-info">
+                            <i class="fas fa-concierge-bell me-1"></i>Service
+                        </span>
+                    {% else %}
+                        <span class="badge bg-primary">
+                            <i class="fas fa-box me-1"></i>Produit
+                        </span>
+                    {% endif %}
+                    
+                    {% if not product.is_in_stock %}
+                        <span class="badge bg-danger">Rupture de stock</span>
+                    {% elif product.is_low_stock %}
+                        <span class="badge bg-warning">Stock limité ({{ product.stock_quantity }} restants)</span>
+                    {% endif %}
+                    
+                    {% if product.negotiable %}
+                        <span class="badge bg-secondary">Prix négociable</span>
+                    {% endif %}
+                </div>
+                
+                <!-- Notation -->
+                {% if product.reviews_count > 0 %}
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <div class="text-warning">
+                        {% for i in range(5) %}
+                            {% if i < product.average_rating %}
+                                <i class="fas fa-star"></i>
+                            {% else %}
+                                <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <span class="text-muted">{{ product.average_rating }}/5 ({{ product.reviews_count }} avis)</span>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Prix -->
+            <div class="card bg-light border-0 mb-4">
+                <div class="card-body">
+                    <h2 class="text-primary mb-0">{{ product.price|format_currency }}</h2>
+                    {% if product.negotiable %}
+                        <p class="text-muted mb-0 small">Prix négociable</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Boutique Info -->
+            {% if product.shop %}
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="{{ url_for('static', filename=product.shop.logo) if product.shop.logo else url_for('static', filename='images/defaults/no-image.png') }}" 
+                             class="rounded-circle"
+                             width="60"
+                             height="60"
+                             style="object-fit: cover;">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1">{{ product.shop.shop_name }}</h6>
+                            <p class="text-muted small mb-0">
+                                <i class="fas fa-map-marker-alt me-1"></i>{{ product.shop.city }}
+                            </p>
+                        </div>
+                        <a href="{{ url_for('shops.shop_profile', slug=product.shop.slug) }}" 
+                           class="btn btn-outline-primary btn-sm">
+                            Voir la boutique
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <!-- Vendeur individuel -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="{{ url_for('static', filename='uploads/profiles/' + product.seller.avatar) }}" 
+                             class="rounded-circle"
+                             width="50"
+                             height="50"
+                             onerror="this.src='{{ url_for('static', filename='images/defaults/default-avatar.png') }}'"
+                             style="object-fit: cover;">
+                        <div>
+                            <h6 class="mb-0">{{ product.seller.full_name }}</h6>
+                            <p class="text-muted small mb-0">Vendeur</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Actions -->
+            {% if product.is_in_stock or product.product_type == 'service' %}
+            <div class="d-grid gap-2 mb-4">
+                <a href="{{ url_for('orders.checkout', product_id=product.id) }}" 
+                   class="btn btn-primary btn-lg">
+                    <i class="fas fa-shopping-cart me-2"></i>Commander maintenant
+                </a>
+                
+                {% if current_user.is_authenticated %}
+                <button class="btn btn-outline-danger favorite-btn" data-product-id="{{ product.id }}">
+                    <i class="far fa-heart me-2"></i>Ajouter aux favoris
+                </button>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                Ce produit n'est actuellement pas disponible
+            </div>
+            {% endif %}
+            
+            <!-- Infos complémentaires -->
+            <div class="card border-0 bg-light">
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                            <strong>Localisation:</strong> {{ product.city or 'Non spécifié' }}
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-tag text-primary me-2"></i>
+                            <strong>Catégorie:</strong> {{ product.category.name }}
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-eye text-primary me-2"></i>
+                            <strong>Vues:</strong> {{ product.views_count }}
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-clock text-primary me-2"></i>
+                            <strong>Publié:</strong> {{ product.created_at|timeago }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tabs: Description, Avis -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <ul class="nav nav-tabs" id="productTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="description-tab" data-bs-toggle="tab" data-bs-target="#description">
+                        Description
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews">
+                        Avis ({{ product.reviews_count }})
+                    </button>
+                </li>
+            </ul>
+            
+            <div class="tab-content border border-top-0 p-4">
+                <!-- Description -->
+                <div class="tab-pane fade show active" id="description">
+                    <div class="lead">{{ product.description|nl2br }}</div>
+                </div>
+                
+                <!-- Avis -->
+                <div class="tab-pane fade" id="reviews">
+                    {% if product.reviews.count() > 0 %}
+                        {% for review in product.reviews.all() %}
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="{{ url_for('static', filename='uploads/profiles/' + review.user.avatar) }}" 
+                                             class="rounded-circle"
+                                             width="40"
+                                             height="40"
+                                             onerror="this.src='{{ url_for('static', filename='images/defaults/default-avatar.png') }}'"
+                                             style="object-fit: cover;">
+                                        <div>
+                                            <h6 class="mb-0">{{ review.user.full_name }}</h6>
+                                            <div class="text-warning small">
+                                                {% for i in range(5) %}
+                                                    {% if i < review.rating %}
+                                                        <i class="fas fa-star"></i>
+                                                    {% else %}
+                                                        <i class="far fa-star"></i>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">{{ review.created_at|timeago }}</small>
+                                </div>
+                                <p class="mb-0">{{ review.comment }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-comment-slash fa-3x mb-3 opacity-50"></i>
+                            <p>Aucun avis pour le moment</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Produits similaires -->
+    {% if similar_products %}
+    <div class="row mt-5">
+        <div class="col-12 mb-4">
+            <h3>Produits similaires</h3>
+        </div>
+        {% for product in similar_products %}
+        <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+            <div class="card h-100 border-0 shadow-sm hover-lift">
+                <a href="{{ url_for('products.product_detail', slug=product.slug) }}">
+                    <img src="{{ url_for('static', filename=product.main_image) if product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                         class="card-img-top" 
+                         style="height: 180px; object-fit: cover;">
+                </a>
+                <div class="card-body">
+                    <h6 class="card-title">
+                        <a href="{{ url_for('products.product_detail', slug=product.slug) }}" 
+                           class="text-decoration-none text-dark">
+                            {{ product.title|truncate(40) }}
+                        </a>
+                    </h6>
+                    <h5 class="text-primary">{{ product.price|format_currency }}</h5>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Changer l'image principale
+    function changeMainImage(src) {
+        document.getElementById('mainImage').src = src;
+        
+        // Highlight selected thumbnail
+        document.querySelectorAll('.thumbnail-select').forEach(thumb => {
+            thumb.classList.remove('border-primary');
+            thumb.style.borderWidth = '1px';
+        });
+        
+        event.target.classList.add('border-primary');
+        event.target.style.borderWidth = '3px';
+    }
+</script>
+{% endblock %}

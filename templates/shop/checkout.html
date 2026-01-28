@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Commander {{ product.title }} - Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Accueil</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('products.catalog') }}">Catalogue</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('products.product_detail', slug=product.slug) }}">{{ product.title|truncate(30) }}</a></li>
+            <li class="breadcrumb-item active">Commander</li>
+        </ol>
+    </nav>
+    
+    <!-- Header -->
+    <div class="text-center mb-4">
+        <h2 class="mb-2">
+            <i class="fas fa-shopping-cart me-2"></i>Finaliser ma commande
+        </h2>
+        <p class="text-muted">Paiement à la livraison (COD)</p>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Formulaire de livraison -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-truck me-2"></i>Informations de livraison
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('orders.checkout', product_id=product.id) }}" id="checkoutForm">
+                        <!-- Nom complet -->
+                        <div class="mb-3">
+                            <label for="delivery_name" class="form-label">
+                                Nom complet <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="delivery_name" 
+                                   name="delivery_name" 
+                                   value="{{ current_user.full_name if current_user.is_authenticated else '' }}"
+                                   required>
+                        </div>
+                        
+                        <!-- Téléphone -->
+                        <div class="mb-3">
+                            <label for="delivery_phone" class="form-label">
+                                Téléphone <span class="text-danger">*</span>
+                            </label>
+                            <input type="tel" 
+                                   class="form-control" 
+                                   id="delivery_phone" 
+                                   name="delivery_phone" 
+                                   value="{{ current_user.phone if current_user.is_authenticated else '' }}"
+                                   placeholder="77 12 34 56"
+                                   required>
+                            <div class="form-text">Nous vous contacterons sur ce numéro</div>
+                        </div>
+                        
+                        <!-- Ville -->
+                        <div class="mb-3">
+                            <label for="delivery_city" class="form-label">
+                                Ville <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="delivery_city" name="delivery_city" required>
+                                <option value="">Choisir une ville</option>
+                                <option value="Djibouti">Djibouti</option>
+                                <option value="Ali Sabieh">Ali Sabieh</option>
+                                <option value="Dikhil">Dikhil</option>
+                                <option value="Tadjourah">Tadjourah</option>
+                                <option value="Obock">Obock</option>
+                                <option value="Arta">Arta</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Adresse complète -->
+                        <div class="mb-3">
+                            <label for="delivery_address" class="form-label">
+                                Adresse complète <span class="text-danger">*</span>
+                            </label>
+                            <textarea class="form-control" 
+                                      id="delivery_address" 
+                                      name="delivery_address" 
+                                      rows="3" 
+                                      placeholder="Quartier, rue, numéro de maison..."
+                                      required></textarea>
+                        </div>
+                        
+                        <!-- Quantité (si produit physique) -->
+                        {% if product.product_type == 'product' %}
+                        <div class="mb-3">
+                            <label for="quantity" class="form-label">
+                                Quantité <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="quantity" 
+                                   name="quantity" 
+                                   value="1" 
+                                   min="1" 
+                                   max="{{ product.stock_quantity }}"
+                                   required>
+                            <div class="form-text">Stock disponible: {{ product.stock_quantity }}</div>
+                        </div>
+                        {% else %}
+                        <input type="hidden" name="quantity" value="1">
+                        {% endif %}
+                        
+                        <!-- Notes -->
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">
+                                Notes (optionnel)
+                            </label>
+                            <textarea class="form-control" 
+                                      id="notes" 
+                                      name="notes" 
+                                      rows="2" 
+                                      placeholder="Informations supplémentaires pour le vendeur..."></textarea>
+                        </div>
+                        
+                        <!-- Conditions -->
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" 
+                                   type="checkbox" 
+                                   id="terms" 
+                                   required>
+                            <label class="form-check-label" for="terms">
+                                J'accepte les <a href="#" target="_blank">conditions de vente</a> 
+                                et confirme mes informations
+                            </label>
+                        </div>
+                        
+                        <!-- Boutons -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-check-circle me-2"></i>Confirmer la commande
+                            </button>
+                            <a href="{{ url_for('products.product_detail', slug=product.slug) }}" 
+                               class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Retour au produit
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Récapitulatif -->
+        <div class="col-lg-5">
+            <div class="sticky-top" style="top: 100px;">
+                <!-- Produit -->
+                <div class="card border-0 shadow-sm mb-3">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-box me-2"></i>Récapitulatif
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex gap-3 mb-3">
+                            <img src="{{ url_for('static', filename=product.main_image) if product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                                 class="rounded"
+                                 width="80"
+                                 height="80"
+                                 style="object-fit: cover;">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">{{ product.title }}</h6>
+                                <p class="text-muted small mb-1">
+                                    {{ product.category.name }}
+                                </p>
+                                <p class="text-primary fw-bold mb-0">
+                                    {{ product.price|format_currency }}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <!-- Calcul du total -->
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Prix unitaire</span>
+                                <span id="unitPrice">{{ product.price|format_currency }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Quantité</span>
+                                <span id="quantityDisplay">1</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Livraison</span>
+                                <span class="text-success">Gratuite</span>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Total</h5>
+                            <h4 class="text-primary mb-0" id="totalPrice">{{ product.price|format_currency }}</h4>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Paiement COD -->
+                <div class="card border-0 bg-light">
+                    <div class="card-body">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="bg-success text-white rounded-circle p-2 d-flex align-items-center justify-content-center" 
+                                 style="width: 40px; height: 40px;">
+                                <i class="fas fa-money-bill-wave"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-1">Paiement à la livraison</h6>
+                                <p class="small text-muted mb-0">
+                                    Vous paierez en espèces lors de la réception de votre commande. 
+                                    Aucun paiement en ligne requis.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Vendeur -->
+                <div class="card border-0 shadow-sm mt-3">
+                    <div class="card-body">
+                        <h6 class="mb-3">Vendeur</h6>
+                        <div class="d-flex align-items-center gap-3">
+                            {% if product.shop %}
+                                <img src="{{ url_for('static', filename=product.shop.logo) if product.shop.logo else url_for('static', filename='images/defaults/no-image.png') }}" 
+                                     class="rounded-circle"
+                                     width="50"
+                                     height="50"
+                                     style="object-fit: cover;">
+                                <div>
+                                    <h6 class="mb-0">{{ product.shop.shop_name }}</h6>
+                                    <p class="text-muted small mb-0">{{ product.shop.city }}</p>
+                                </div>
+                            {% else %}
+                                <img src="{{ url_for('static', filename='uploads/profiles/' + product.seller.avatar) }}" 
+                                     class="rounded-circle"
+                                     width="50"
+                                     height="50"
+                                     onerror="this.src='{{ url_for('static', filename='images/defaults/default-avatar.png') }}'"
+                                     style="object-fit: cover;">
+                                <div>
+                                    <h6 class="mb-0">{{ product.seller.full_name }}</h6>
+                                    <p class="text-muted small mb-0">Vendeur individuel</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Calcul dynamique du total
+    const unitPrice = {{ product.price }};
+    const quantityInput = document.getElementById('quantity');
+    
+    if (quantityInput) {
+        quantityInput.addEventListener('input', function() {
+            const quantity = parseInt(this.value) || 1;
+            const total = unitPrice * quantity;
+            
+            document.getElementById('quantityDisplay').textContent = quantity;
+            document.getElementById('totalPrice').textContent = formatCurrency(total);
+        });
+    }
+    
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('fr-FR', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(amount) + ' FCFA';
+    }
+    
+    // Validation du formulaire
+    document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+        const phone = document.getElementById('delivery_phone').value;
+        
+        // Validation simple du numéro de téléphone
+        if (phone.length < 8) {
+            e.preventDefault();
+            alert('Veuillez entrer un numéro de téléphone valide');
+            return false;
+        }
+    });
+</script>
+{% endblock %}

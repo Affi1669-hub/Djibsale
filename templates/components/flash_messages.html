@@ -1,0 +1,48 @@
+<!-- Flash Messages Container -->
+<div class="container mt-3">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <!--
+                    Mapping des catégories Flask vers Bootstrap:
+                    - 'success' -> alert-success
+                    - 'danger' / 'error' -> alert-danger
+                    - 'warning' -> alert-warning
+                    - 'info' -> alert-info
+                -->
+                {% set alert_class = 'alert-' + category if category in ['success', 'danger', 'warning', 'info'] else 'alert-info' %}
+
+                <div class="alert {{ alert_class }} alert-dismissible fade show" role="alert">
+                    <!-- Icon selon la catégorie -->
+                    {% if category == 'success' %}
+                        <i class="fas fa-check-circle me-2"></i>
+                    {% elif category == 'danger' or category == 'error' %}
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                    {% elif category == 'warning' %}
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                    {% else %}
+                        <i class="fas fa-info-circle me-2"></i>
+                    {% endif %}
+
+                    <strong>{{ message }}</strong>
+
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+<!-- Script pour auto-dismiss après 5 secondes -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Auto-fermer les alertes après 5 secondes
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    });
+</script>

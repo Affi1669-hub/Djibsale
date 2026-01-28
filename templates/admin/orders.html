@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion Commandes - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-shopping-cart me-2"></i>Gestion des Commandes
+            </h2>
+            <p class="text-muted">Vue globale de toutes les commandes</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <span class="text-muted">Filtrer:</span>
+                <a href="{{ url_for('admin.orders') }}" 
+                   class="btn btn-sm {{ 'btn-primary' if not request.args.get('status') else 'btn-outline-secondary' }}">
+                    Toutes
+                </a>
+                <a href="{{ url_for('admin.orders', status='pending') }}" 
+                   class="btn btn-sm {{ 'btn-warning' if request.args.get('status') == 'pending' else 'btn-outline-warning' }}">
+                    En attente
+                </a>
+                <a href="{{ url_for('admin.orders', status='confirmed') }}" 
+                   class="btn btn-sm {{ 'btn-info' if request.args.get('status') == 'confirmed' else 'btn-outline-info' }}">
+                    Confirmées
+                </a>
+                <a href="{{ url_for('admin.orders', status='delivered') }}" 
+                   class="btn btn-sm {{ 'btn-success' if request.args.get('status') == 'delivered' else 'btn-outline-success' }}">
+                    Livrées
+                </a>
+                <a href="{{ url_for('admin.orders', status='cancelled') }}" 
+                   class="btn btn-sm {{ 'btn-danger' if request.args.get('status') == 'cancelled' else 'btn-outline-danger' }}">
+                    Annulées
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Orders Table -->
+    {% if orders %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>N° Commande</th>
+                            <th>Client</th>
+                            <th>Vendeur</th>
+                            <th>Produit</th>
+                            <th>Montant</th>
+                            <th>Statut</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>
+                                <strong class="text-primary">{{ order.order_number }}</strong>
+                            </td>
+                            
+                            <td>
+                                <div>
+                                    <strong>{{ order.buyer.full_name }}</strong><br>
+                                    <small class="text-muted">{{ order.buyer.email }}</small>
+                                </div>
+                            </td>
+                            
+                            <td>
+                                <div>
+                                    <strong>{{ order.seller.full_name }}</strong><br>
+                                    {% if order.product.shop %}
+                                    <small class="text-muted">
+                                        <i class="fas fa-store me-1"></i>{{ order.product.shop.shop_name }}
+                                    </small>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <img src="{{ url_for('static', filename=order.product.main_image) if order.product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                                         class="rounded me-2"
+                                         width="40"
+                                         height="40"
+                                         style="object-fit: cover;">
+                                    <div>
+                                        {{ order.product.title|truncate(30) }}<br>
+                                        <small class="text-muted">Qté: {{ order.quantity }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            
+                            <td>
+                                <strong>{{ order.total_price|format_currency }}</strong>
+                            </td>
+                            
+                            <td>
+                                {% if order.status == 'pending' %}
+                                    <span class="badge bg-warning">En attente</span>
+                                {% elif order.status == 'confirmed' %}
+                                    <span class="badge bg-info">Confirmée</span>
+                                {% elif order.status == 'in_delivery' %}
+                                    <span class="badge bg-primary">En livraison</span>
+                                {% elif order.status == 'delivered' %}
+                                    <span class="badge bg-success">Livrée</span>
+                                {% elif order.status == 'cancelled' %}
+                                    <span class="badge bg-danger">Annulée</span>
+                                {% endif %}
+                            </td>
+                            
+                            <td>
+                                <small class="text-muted">
+                                    {{ order.created_at.strftime('%d/%m/%Y') }}<br>
+                                    {{ order.created_at.strftime('%H:%M') }}
+                                </small>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev else '' }}">
+                <a class="page-link" href="{{ url_for('admin.orders', page=pagination.prev_num, **request.args) if pagination.has_prev else '#' }}">
+                    Précédent
+                </a>
+            </li>
+            
+            {% for page_num in range(1, pagination.pages + 1) %}
+            <li class="page-item {{ 'active' if page_num == pagination.page else '' }}">
+                <a class="page-link" href="{{ url_for('admin.orders', page=page_num, **request.args) }}">
+                    {{ page_num }}
+                </a>
+            </li>
+            {% endfor %}
+            
+            <li class="page-item {{ 'disabled' if not pagination.has_next else '' }}">
+                <a class="page-link" href="{{ url_for('admin.orders', page=pagination.next_num, **request.args) if pagination.has_next else '#' }}">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <!-- No Orders -->
+    <div class="text-center py-5">
+        <i class="fas fa-shopping-cart fa-4x text-muted mb-3"></i>
+        <h4>Aucune commande</h4>
+        <p class="text-muted">Les commandes apparaîtront ici dès que les clients commenceront à acheter.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

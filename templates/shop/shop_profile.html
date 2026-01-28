@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shop.shop_name }} - Boutique{% endblock %}
+
+{% block content %}
+<!-- Shop Header -->
+<div class="position-relative" style="height: 300px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <!-- Banner -->
+    {% if shop.banner %}
+    <img src="{{ url_for('static', filename=shop.banner) }}" 
+         class="w-100 h-100" 
+         style="object-fit: cover;">
+    {% endif %}
+    
+    <!-- Overlay -->
+    <div class="position-absolute bottom-0 start-0 w-100 bg-dark bg-opacity-50 text-white p-4">
+        <div class="container">
+            <div class="row align-items-end">
+                <div class="col-auto">
+                    <!-- Logo -->
+                    <img src="{{ url_for('static', filename=shop.logo) if shop.logo else url_for('static', filename='images/defaults/no-image.png') }}" 
+                         class="rounded-circle border border-4 border-white"
+                         width="120"
+                         height="120"
+                         style="object-fit: cover; margin-top: -60px;">
+                </div>
+                <div class="col">
+                    <h1 class="mb-2">{{ shop.shop_name }}</h1>
+                    <div class="d-flex gap-3 flex-wrap">
+                        {% if shop.city %}
+                        <span>
+                            <i class="fas fa-map-marker-alt me-1"></i>{{ shop.city }}
+                        </span>
+                        {% endif %}
+                        <span>
+                            <i class="fas fa-box me-1"></i>{{ products|length }} produits
+                        </span>
+                        {% if shop.phone %}
+                        <span>
+                            <i class="fas fa-phone me-1"></i>{{ shop.phone }}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Shop Content -->
+<div class="container py-5">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="mb-3">
+                        <i class="fas fa-info-circle me-2"></i>À propos
+                    </h5>
+                    {% if shop.description %}
+                    <p class="text-muted">{{ shop.description }}</p>
+                    {% else %}
+                    <p class="text-muted">Aucune description disponible.</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Contact -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="mb-3">
+                        <i class="fas fa-envelope me-2"></i>Contact
+                    </h5>
+                    
+                    {% if shop.phone %}
+                    <div class="d-grid mb-2">
+                        <a href="tel:{{ shop.phone }}" class="btn btn-outline-primary">
+                            <i class="fas fa-phone me-2"></i>Appeler
+                        </a>
+                    </div>
+                    {% endif %}
+                    
+                    {% if shop.address %}
+                    <div class="text-muted small">
+                        <i class="fas fa-map-marker-alt me-2"></i>
+                        {{ shop.address }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Products -->
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3>
+                    <i class="fas fa-box me-2"></i>Produits
+                </h3>
+                
+                <!-- Filter/Sort -->
+                <div class="btn-group">
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" 
+                            data-bs-toggle="dropdown">
+                        <i class="fas fa-sort me-1"></i>Trier
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="?sort=recent">Plus récents</a></li>
+                        <li><a class="dropdown-item" href="?sort=price_asc">Prix croissant</a></li>
+                        <li><a class="dropdown-item" href="?sort=price_desc">Prix décroissant</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            {% if products %}
+            <div class="row g-4">
+                {% for product in products %}
+                <div class="col-lg-4 col-md-6">
+                    <div class="card border-0 shadow-sm h-100 hover-lift">
+                        <!-- Image -->
+                        <a href="{{ url_for('products.product_detail', slug=product.slug) }}">
+                            <img src="{{ url_for('static', filename=product.main_image) if product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                                 class="card-img-top" 
+                                 alt="{{ product.title }}"
+                                 style="height: 200px; object-fit: cover;">
+                        </a>
+                        
+                        <!-- Body -->
+                        <div class="card-body">
+                            <a href="{{ url_for('products.product_detail', slug=product.slug) }}" 
+                               class="text-decoration-none text-dark">
+                                <h6 class="card-title mb-2">{{ product.title|truncate(50) }}</h6>
+                            </a>
+                            
+                            <div class="mb-2">
+                                <h5 class="text-primary mb-0">
+                                    {{ product.price|format_currency }}
+                                </h5>
+                                {% if product.negotiable %}
+                                <small class="text-muted">(Négociable)</small>
+                                {% endif %}
+                            </div>
+                            
+                            {% if product.average_rating > 0 %}
+                            <div class="mb-2">
+                                <small class="text-warning">
+                                    <i class="fas fa-star"></i> {{ product.average_rating }}
+                                    <span class="text-muted">({{ product.reviews_count }})</span>
+                                </small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Footer -->
+                        <div class="card-footer bg-transparent border-0 pt-0">
+                            <a href="{{ url_for('products.product_detail', slug=product.slug) }}" 
+                               class="btn btn-outline-primary btn-sm w-100">
+                                <i class="fas fa-eye me-2"></i>Voir détails
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <!-- No Products -->
+            <div class="text-center py-5">
+                <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                <h4>Aucun produit disponible</h4>
+                <p class="text-muted">Cette boutique n'a pas encore de produits.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

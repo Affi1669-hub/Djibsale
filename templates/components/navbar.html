@@ -1,0 +1,152 @@
+<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
+    <div class="container">
+        <!-- Logo -->
+        <a class="navbar-brand fw-bold text-primary" href="{{ url_for('index') }}">
+            <i class="fas fa-store me-2"></i>Djibsale
+        </a>
+
+        <!-- Mobile Toggle -->
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <!-- Nav Items -->
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <!-- Left Side -->
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('products.catalog') }}">
+                        <i class="fas fa-th me-1"></i>Catalogue
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('posts.posts_list') }}">
+                        <i class="fas fa-bullhorn me-1"></i>Annonces
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('shops.shop_profile', slug='all') }}">
+                        <i class="fas fa-shopping-bag me-1"></i>Boutiques
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Search Bar (Desktop) -->
+            <form class="d-none d-lg-flex mx-3 flex-grow-1" style="max-width: 400px;" action="{{ url_for('products.catalog') }}" method="GET">
+                <div class="input-group">
+                    <input type="text" class="form-control" name="q" placeholder="Rechercher un produit..." value="{{ request.args.get('q', '') }}">
+                    <button class="btn btn-primary" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Right Side -->
+            <ul class="navbar-nav ms-auto">
+                {% if current_user.is_authenticated %}
+
+                    <!-- Notifications -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link position-relative" href="#" id="notificationsDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-bell"></i>
+                            {% if unread_notifications_count > 0 %}
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                    {{ unread_notifications_count }}
+                                </span>
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" style="min-width: 300px;">
+                            <li><h6 class="dropdown-header">Notifications</h6></li>
+                            <li><hr class="dropdown-divider"></li>
+                            {% if unread_notifications_count > 0 %}
+                                <li><a class="dropdown-item" href="{{ url_for('client.notifications') }}">
+                                    Vous avez {{ unread_notifications_count }} nouvelle(s) notification(s)
+                                </a></li>
+                            {% else %}
+                                <li><span class="dropdown-item text-muted">Aucune notification</span></li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-center" href="{{ url_for('client.notifications') }}">Voir tout</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- User Menu -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <img src="{{ url_for('static', filename='uploads/profiles/' + current_user.avatar) }}"
+                                 alt="Avatar"
+                                 class="rounded-circle me-2"
+                                 width="30"
+                                 height="30"
+                                 onerror="this.src='{{ url_for('static', filename='images/defaults/default-avatar.png') }}'">
+                            <span class="d-none d-md-inline">{{ current_user.first_name }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><h6 class="dropdown-header">Mon compte</h6></li>
+
+                            {% if current_user.is_admin %}
+                                <li><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}">
+                                    <i class="fas fa-crown text-warning me-2"></i>Admin
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+
+                            {% if current_user.has_shop %}
+                                <li><a class="dropdown-item" href="{{ url_for('vendor.dashboard') }}">
+                                    <i class="fas fa-store me-2"></i>Ma boutique
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                            {% endif %}
+
+                            <li><a class="dropdown-item" href="{{ url_for('client.dashboard') }}">
+                                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('client.profile') }}">
+                                <i class="fas fa-user me-2"></i>Profil
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('client.orders') }}">
+                                <i class="fas fa-shopping-cart me-2"></i>Mes commandes
+                            </a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('client.favorites') }}">
+                                <i class="fas fa-heart me-2"></i>Favoris
+                            </a></li>
+
+                            <li><hr class="dropdown-divider"></li>
+
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                                <i class="fas fa-sign-out-alt me-2"></i>Déconnexion
+                            </a></li>
+                        </ul>
+                    </li>
+
+                {% else %}
+                    <!-- Guest -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auth.login') }}">
+                            <i class="fas fa-sign-in-alt me-1"></i>Connexion
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-primary btn-sm ms-2" href="{{ url_for('auth.register') }}">
+                            <i class="fas fa-user-plus me-1"></i>Inscription
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Mobile Search Bar -->
+<div class="d-lg-none bg-light py-2 border-bottom">
+    <div class="container">
+        <form action="{{ url_for('products.catalog') }}" method="GET">
+            <div class="input-group">
+                <input type="text" class="form-control" name="q" placeholder="Rechercher...">
+                <button class="btn btn-primary" type="submit">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

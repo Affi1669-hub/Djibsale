@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Mon Dashboard - Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="mb-1">
+                <i class="fas fa-tachometer-alt me-2"></i>Mon Dashboard
+            </h2>
+            <p class="text-muted">Bienvenue {{ current_user.first_name }} ! Voici un aperçu de votre activité.</p>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <!-- Total Commandes -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Total Commandes</h6>
+                            <h2 class="mb-0">{{ total_orders }}</h2>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-shopping-cart fa-2x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- En attente -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">En attente</h6>
+                            <h2 class="mb-0">{{ pending_orders }}</h2>
+                        </div>
+                        <div class="bg-warning bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-clock fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Favoris -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Favoris</h6>
+                            <h2 class="mb-0">{{ favorites_count }}</h2>
+                        </div>
+                        <div class="bg-danger bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-heart fa-2x text-danger"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Notifications -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Notifications</h6>
+                            <h2 class="mb-0">{{ unread_notifications }}</h2>
+                        </div>
+                        <div class="bg-info bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-bell fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Commandes récentes -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-shopping-bag me-2"></i>Commandes récentes
+                        </h5>
+                        <a href="{{ url_for('client.orders') }}" class="btn btn-sm btn-outline-primary">
+                            Voir tout
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Commande</th>
+                                    <th>Produit</th>
+                                    <th>Montant</th>
+                                    <th>Statut</th>
+                                    <th>Date</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                <tr>
+                                    <td class="fw-bold">{{ order.order_number }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <img src="{{ url_for('static', filename=order.product.main_image) if order.product.main_image else url_for('static', filename='images/defaults/no-image.png') }}" 
+                                                 alt="" 
+                                                 class="rounded me-2" 
+                                                 width="40" 
+                                                 height="40"
+                                                 style="object-fit: cover;">
+                                            <div>
+                                                <div class="text-truncate" style="max-width: 200px;">
+                                                    {{ order.product.title }}
+                                                </div>
+                                                <small class="text-muted">Qté: {{ order.quantity }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="fw-bold">{{ order.formatted_total }}</td>
+                                    <td>
+                                        {% if order.status == 'pending' %}
+                                            <span class="badge bg-warning">En attente</span>
+                                        {% elif order.status == 'confirmed' %}
+                                            <span class="badge bg-info">Confirmée</span>
+                                        {% elif order.status == 'in_delivery' %}
+                                            <span class="badge bg-primary">En livraison</span>
+                                        {% elif order.status == 'delivered' %}
+                                            <span class="badge bg-success">Livrée</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Annulée</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-muted small">{{ order.created_at|timeago }}</td>
+                                    <td>
+                                        <a href="{{ url_for('client.order_detail', order_id=order.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-shopping-cart fa-3x mb-3 opacity-50"></i>
+                        <p>Aucune commande pour le moment</p>
+                        <a href="{{ url_for('products.catalog') }}" class="btn btn-primary">
+                            <i class="fas fa-shopping-bag me-2"></i>Commencer mes achats
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Actions rapides
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('products.catalog') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-search me-2"></i>Parcourir le catalogue
+                        </a>
+                        <a href="{{ url_for('client.favorites') }}" class="btn btn-outline-danger">
+                            <i class="fas fa-heart me-2"></i>Mes favoris
+                        </a>
+                        <a href="{{ url_for('client.profile') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-user-edit me-2"></i>Modifier mon profil
+                        </a>
+                        {% if not current_user.has_shop %}
+                        <hr>
+                        <a href="{{ url_for('client.create_shop') }}" class="btn btn-success">
+                            <i class="fas fa-store me-2"></i>Créer ma boutique
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Compte vérifié ? -->
+            {% if not current_user.is_email_verified %}
+            <div class="alert alert-warning" role="alert">
+                <h6 class="alert-heading">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Email non vérifié
+                </h6>
+                <p class="mb-2 small">Vérifiez votre email pour débloquer toutes les fonctionnalités.</p>
+                <button class="btn btn-sm btn-warning">
+                    <i class="fas fa-paper-plane me-1"></i>Renvoyer l'email
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

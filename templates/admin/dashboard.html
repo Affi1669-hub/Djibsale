@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard Admin - Marketplace{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-crown text-warning me-2"></i>Tableau de bord Admin
+            </h2>
+            <p class="text-muted">Vue d'ensemble de la plateforme</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group">
+                <button class="btn btn-outline-secondary" onclick="location.reload()">
+                    <i class="fas fa-sync me-2"></i>Actualiser
+                </button>
+                <a href="{{ url_for('admin.settings') }}" class="btn btn-outline-primary">
+                    <i class="fas fa-cog me-2"></i>Paramètres
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <!-- Total Utilisateurs -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Utilisateurs</h6>
+                            <h2 class="mb-0">{{ stats.total_users }}</h2>
+                            <small class="text-muted">Total inscrits</small>
+                        </div>
+                        <div class="bg-primary bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-users fa-2x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <a href="{{ url_for('admin.users') }}" class="text-decoration-none">
+                        Gérer <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Total Boutiques -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Boutiques</h6>
+                            <h2 class="mb-0">{{ stats.total_shops }}</h2>
+                            {% if stats.pending_shops > 0 %}
+                                <small class="text-warning">
+                                    <i class="fas fa-clock me-1"></i>{{ stats.pending_shops }} en attente
+                                </small>
+                            {% else %}
+                                <small class="text-success">Toutes validées</small>
+                            {% endif %}
+                        </div>
+                        <div class="bg-success bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-store fa-2x text-success"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <a href="{{ url_for('admin.shops') }}" class="text-decoration-none">
+                        Gérer <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Total Produits -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Produits</h6>
+                            <h2 class="mb-0">{{ stats.total_products }}</h2>
+                            {% if stats.pending_products > 0 %}
+                                <small class="text-warning">
+                                    <i class="fas fa-clock me-1"></i>{{ stats.pending_products }} à valider
+                                </small>
+                            {% else %}
+                                <small class="text-muted">Catalogue actif</small>
+                            {% endif %}
+                        </div>
+                        <div class="bg-info bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-box fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <a href="{{ url_for('admin.products') }}" class="text-decoration-none">
+                        Gérer <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <!-- Dans la section Stats Cards, ajoutez cette carte après "Total Produits" -->
+
+        <!-- Total Posts -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Annonces</h6>
+                            <h2 class="mb-0">{{ stats.total_posts }}</h2>
+
+                            {% if stats.pending_posts > 0 %}
+                                <small class="text-warning">
+                                    <i class="fas fa-clock me-1"></i>{{ stats.pending_posts }} à valider
+                                </small>
+                            {% else %}
+                                <small class="text-muted">Toutes validées</small>
+                            {% endif %}
+
+                        </div>
+                        <div class="bg-warning bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-bullhorn fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-transparent border-0">
+                    <a href="{{ url_for('admin.posts') }}" class="text-decoration-none">
+                Gérer <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <!-- Total Commandes -->
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 hover-lift">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="text-muted mb-2">Commandes</h6>
+                            <h2 class="mb-0">{{ stats.total_orders }}</h2>
+                            <small class="text-muted">Total traitées</small>
+                        </div>
+                        <div class="bg-warning bg-opacity-10 p-3 rounded">
+                            <i class="fas fa-shopping-cart fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <a href="{{ url_for('admin.orders') }}" class="text-decoration-none">
+                        Gérer <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Chiffre d'affaires et graphiques -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Chiffre d'affaires global
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 text-center mb-3">
+                            <h6 class="text-muted mb-2">Total</h6>
+                            <h3 class="text-primary mb-0">{{ stats.total_revenue|format_currency }}</h3>
+                            <small class="text-muted">Toutes périodes</small>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <h6 class="text-muted mb-2">Commissions</h6>
+                            <h3 class="text-success mb-0">À calculer</h3>
+                            <small class="text-muted">5% du CA</small>
+                        </div>
+                        <div class="col-md-4 text-center mb-3">
+                            <h6 class="text-muted mb-2">Abonnements</h6>
+                            <h3 class="text-info mb-0">{{ (stats.total_shops * 10000)|format_currency }}</h3>
+                            <small class="text-muted">Boutiques actives</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Placeholder graphique -->
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Graphique à venir :</strong> Évolution du CA, nouvelles inscriptions, etc.
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Actions rapides -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-bolt me-2"></i>Actions rapides
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        {% if stats.pending_shops > 0 %}
+                        <a href="{{ url_for('admin.shops', status='pending') }}" class="btn btn-warning">
+                            <i class="fas fa-store me-2"></i>Valider boutiques ({{ stats.pending_shops }})
+                        </a>
+                        {% endif %}
+                        
+                        {% if stats.pending_products > 0 %}
+                        <a href="{{ url_for('admin.products', status='pending') }}" class="btn btn-info">
+                            <i class="fas fa-box me-2"></i>Valider produits ({{ stats.pending_products }})
+                        </a>
+                        {% endif %}
+                        
+                        <a href="{{ url_for('admin.users') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-users me-2"></i>Gérer utilisateurs
+                        </a>
+                        
+                        <a href="{{ url_for('admin.orders') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-shopping-cart me-2"></i>Voir commandes
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Boutiques en attente -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-store me-2"></i>Boutiques en attente
+                        </h5>
+                        <a href="{{ url_for('admin.shops', status='pending') }}" class="btn btn-sm btn-outline-primary">
+                            Voir tout
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if pending_shops %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Boutique</th>
+                                    <th>Propriétaire</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for shop in pending_shops %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ shop.shop_name }}</strong><br>
+                                        <small class="text-muted">{{ shop.city }}</small>
+                                    </td>
+                                    <td>{{ shop.owner.full_name }}</td>
+                                    <td>
+                                        <small class="text-muted">{{ shop.created_at|timeago }}</small>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-success" 
+                                                    onclick="approveShop({{ shop.id }})">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            <button class="btn btn-danger" 
+                                                    onclick="rejectShop({{ shop.id }})">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-check-circle fa-2x mb-2 opacity-50"></i>
+                        <p class="mb-0">Aucune boutique en attente</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Nouveaux utilisateurs -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-user-plus me-2"></i>Dernières inscriptions
+                        </h5>
+                        <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-primary">
+                            Voir tout
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if recent_users %}
+                    <div class="list-group list-group-flush">
+                        {% for user in recent_users %}
+                        <div class="list-group-item">
+                            <div class="d-flex align-items-center">
+                                <img src="{{ url_for('static', filename='uploads/profiles/' + user.avatar) }}" 
+                                     class="rounded-circle me-3"
+                                     width="40"
+                                     height="40"
+                                     onerror="this.src='{{ url_for('static', filename='images/defaults/default-avatar.png') }}'"
+                                     style="object-fit: cover;">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-0">{{ user.full_name }}</h6>
+                                    <small class="text-muted">{{ user.email }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted">{{ user.created_at|timeago }}</small><br>
+                                    {% if user.is_email_verified %}
+                                        <span class="badge bg-success">Vérifié</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Non vérifié</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <p class="mb-0">Aucune inscription récente</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Rejet Boutique -->
+<div class="modal fade" id="rejectShopModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-times-circle text-danger me-2"></i>Rejeter la boutique
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="rejectShopForm">
+                <div class="modal-body">
+                    <input type="hidden" id="reject_shop_id">
+                    <div class="mb-3">
+                        <label for="rejection_reason" class="form-label">Raison du rejet *</label>
+                        <textarea class="form-control" 
+                                  id="rejection_reason" 
+                                  rows="4" 
+                                  placeholder="Expliquez pourquoi la boutique est rejetée..."
+                                  required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times me-2"></i>Rejeter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Approuver une boutique
+    function approveShop(shopId) {
+        if (confirm('Approuver cette boutique ?')) {
+            fetch(`/admin/shops/${shopId}/approve`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'}
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Boutique approuvée', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error || 'Erreur', 'danger');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Erreur', 'danger');
+            });
+        }
+    }
+    
+    // Rejeter une boutique
+    function rejectShop(shopId) {
+        document.getElementById('reject_shop_id').value = shopId;
+        new bootstrap.Modal(document.getElementById('rejectShopModal')).show();
+    }
+    
+    // Soumettre le rejet
+    document.getElementById('rejectShopForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const shopId = document.getElementById('reject_shop_id').value;
+        const reason = document.getElementById('rejection_reason').value;
+        
+        fetch(`/admin/shops/${shopId}/reject`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ reason: reason })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showToast('Boutique rejetée', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.error || 'Erreur', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Erreur', 'danger');
+        });
+    });
+</script>
+{% endblock %}

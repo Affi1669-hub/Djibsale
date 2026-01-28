@@ -1,0 +1,89 @@
+<footer class="bg-dark text-light pt-5 pb-3 mt-5">
+    <div class="container">
+        <div class="row">
+            <!-- À propos -->
+            <div class="col-lg-4 col-md-6 mb-4">
+                <h5 class="text-white mb-3">
+                    <i class="fas fa-store me-2"></i>Marketplace
+                </h5>
+                <p class="text-muted">
+                    Votre plateforme de confiance pour acheter et vendre des produits et services en ligne.
+                    Rejoignez des milliers d'utilisateurs satisfaits.
+                </p>
+                <div class="social-links mt-3">
+                    <a href="#" class="text-light me-3"><i class="fab fa-facebook fa-lg"></i></a>
+                    <a href="#" class="text-light me-3"><i class="fab fa-twitter fa-lg"></i></a>
+                    <a href="#" class="text-light me-3"><i class="fab fa-instagram fa-lg"></i></a>
+                    <a href="#" class="text-light"><i class="fab fa-linkedin fa-lg"></i></a>
+                </div>
+            </div>
+
+            <!-- Liens rapides -->
+            <div class="col-lg-2 col-md-6 mb-4">
+                <h6 class="text-white mb-3">Navigation</h6>
+                <ul class="list-unstyled">
+                    <li class="mb-2"><a href="{{ url_for('index') }}" class="text-muted text-decoration-none">Accueil</a></li>
+                    <li class="mb-2"><a href="{{ url_for('products.catalog') }}" class="text-muted text-decoration-none">Catalogue</a></li>
+                    <li class="mb-2"><a href="{{ url_for('posts.posts_list') }}" class="text-muted text-decoration-none">Annonces</a></li>
+                    <li class="mb-2"><a href="#" class="text-muted text-decoration-none">Boutiques</a></li>
+                </ul>
+            </div>
+
+            <!-- Compte -->
+            <div class="col-lg-2 col-md-6 mb-4">
+                <h6 class="text-white mb-3">Mon compte</h6>
+                <ul class="list-unstyled">
+                    {% if current_user.is_authenticated %}
+                        <li class="mb-2"><a href="{{ url_for('client.dashboard') }}" class="text-muted text-decoration-none">Dashboard</a></li>
+                        <li class="mb-2"><a href="{{ url_for('client.orders') }}" class="text-muted text-decoration-none">Mes commandes</a></li>
+                        <li class="mb-2"><a href="{{ url_for('client.favorites') }}" class="text-muted text-decoration-none">Favoris</a></li>
+                    {% else %}
+                        <li class="mb-2"><a href="{{ url_for('auth.login') }}" class="text-muted text-decoration-none">Connexion</a></li>
+                        <li class="mb-2"><a href="{{ url_for('auth.register') }}" class="text-muted text-decoration-none">Inscription</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            <!-- Aide -->
+            <div class="col-lg-2 col-md-6 mb-4">
+                <h6 class="text-white mb-3">Aide & Support</h6>
+                <ul class="list-unstyled">
+                    <li class="mb-2"><a href="#" class="text-muted text-decoration-none">FAQ</a></li>
+                    <li class="mb-2"><a href="#" class="text-muted text-decoration-none">Contact</a></li>
+                    <li class="mb-2"><a href="#" class="text-muted text-decoration-none">Conditions</a></li>
+                    <li class="mb-2"><a href="#" class="text-muted text-decoration-none">Confidentialité</a></li>
+                </ul>
+            </div>
+
+            <!-- Newsletter -->
+            <div class="col-lg-2 col-md-6 mb-4">
+                <h6 class="text-white mb-3">Newsletter</h6>
+                <p class="text-muted small">Restez informé des nouveautés</p>
+                <form>
+                    <div class="input-group">
+                        <input type="email" class="form-control form-control-sm" placeholder="Votre email">
+                        <button class="btn btn-primary btn-sm" type="submit">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <hr class="border-secondary my-4">
+
+        <!-- Copyright -->
+        <div class="row">
+            <div class="col-md-6 text-center text-md-start">
+                <p class="text-muted small mb-0">
+                    © {{ current_year }} Marketplace. Tous droits réservés.
+                </p>
+            </div>
+            <div class="col-md-6 text-center text-md-end">
+                <p class="text-muted small mb-0">
+                    Développé avec <i class="fas fa-heart text-danger"></i> en Djibouti
+                </p>
+            </div>
+        </div>
+    </div>
+</footer>

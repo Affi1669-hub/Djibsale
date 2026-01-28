@@ -1,0 +1,99 @@
+marketplace/
+│
+├── app.py                          # Application Flask principale
+├── config.py                       # Configuration (DB, secrets, etc.)
+├── requirements.txt                # Dépendances Python
+├── .env                           # Variables d'environnement (ne pas commit!)
+│
+├── models/                        # Modèles de base de données
+│   ├── __init__.py
+│   ├── user.py                    # Modèle Utilisateur
+│   ├── post.py                    # Modele Post simple
+│   ├── shop.py                    # Modèle Boutique
+│   ├── product.py                 # Modèle Produit
+│   ├── order.py                   # Modèle Commande
+│   └── commission.py              # Modèle Commission
+│
+├── routes/                        # Routes/Controllers
+│   ├── __init__.py
+│   ├── auth.py                    # Authentification (login/register)
+│   ├── client.py                  # Routes client
+│   ├── vendor.py                  # Routes vendeur
+│   ├── posts.py                   # Routes simple post
+│   ├── shops.py                   # Routes boutiques
+│   ├── admin.py                   # Routes admin
+│   ├── products.py                # Gestion produits/catalogue
+│   └── orders.py                  # Gestion commandes
+│
+├── static/                        # Fichiers statiques
+│   ├── css/
+│   │   ├── style.css             # Styles personnalisés
+│   │   └── bootstrap.min.css     # Bootstrap (ou via CDN)
+│   ├── js/
+│   │   ├── main.js               # JavaScript principal
+│   │   └── cart.js               # Gestion panier
+│   ├── images/
+│   │   ├── logos/                # Logos du site
+│   │   └── defaults/             # Images par défaut
+│   └── uploads/                   # Images uploadées
+│       ├── products/             # Images produits
+│       ├── shops/                # Logos boutiques
+│       └── profiles/             # Photos de profil
+├── app_service/
+│    ├── email_service/             # envoie d'email
+│    ├── payment_service/           # moyen de paiement
+│    └── notification_service/      # envoie de motification
+├── templates/                     # Templates HTML
+│   ├── base.html                 # Template de base
+│   ├── components/               # Composants réutilisables
+│   │   ├── navbar.html
+│   │   ├── footer.html
+│   │   └── flash_messages.html
+│   │
+│   ├── auth/                     # Authentification
+│   │   ├── login.html
+│   │   ├── register.html
+│   │   └── forgot_password.html
+│   │
+│   ├── client/                   # Espace client
+│   │   ├── dashboard.html
+│   │   ├── profile.html
+│   │   ├── orders.html
+│   │   └── order_detail.html
+│   │
+│   ├── vendor/                   # Espace vendeur
+│   │   ├── dashboard.html
+│   │   ├── shop_settings.html
+│   │   ├── products_list.html
+│   │   ├── product_form.html
+│   │   ├── orders.html
+│   │   └── analytics.html
+│   │
+│   ├── admin/                    # Espace admin
+│   │   ├── dashboard.html
+│   │   ├── users.html
+│   │   ├── shops.html
+│   │   ├── orders.html
+│   │   ├── products.html
+│   │   └── settings.html
+│   │
+│   ├── shop/                     # Pages publiques
+│   │   ├── home.html
+│   │   ├── catalog.html
+│   │   ├── product_detail.html
+│   │   ├── shop_profile.html
+│   │   ├── cart.html
+│   │   ├── checkout.html
+│   │   └── search_results.html
+│   │
+│   └── errors/                   # Pages d'erreur
+│       ├── 404.html
+│       └── 500.html
+│
+└── utils/                        # Fonctions utilitaires
+    ├── __init__.py
+    ├── decorators.py             # Décorateurs personnalisés
+    ├── file_handler.py
+    ├── email_service.py
+    └── search.py
+```

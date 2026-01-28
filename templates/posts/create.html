@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+
+{% block title %}Publier une annonce - Marketplace{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="fas fa-bullhorn me-2"></i>Publier une annonce
+            </h2>
+            <p class="text-muted">Vendez votre produit ou proposez votre service gratuitement</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{{ url_for('posts.posts_list') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-2"></i>Retour
+            </a>
+        </div>
+    </div>
+    
+    <!-- Info Banner -->
+    <div class="alert alert-info mb-4">
+        <div class="d-flex align-items-start">
+            <i class="fas fa-info-circle fa-2x me-3"></i>
+            <div>
+                <h6 class="mb-2">Pourquoi publier une annonce ?</h6>
+                <ul class="mb-0 small">
+                    <li><strong>Gratuit :</strong> Aucun frais d'inscription ou d'abonnement</li>
+                    <li><strong>Simple :</strong> Publication unique, idéal pour vendre rapidement</li>
+                    <li><strong>Rapide :</strong> Visible en quelques minutes après validation</li>
+                </ul>
+                <hr class="my-2">
+                <small>
+                    <strong>Besoin d'une boutique ?</strong> Pour vendre régulièrement et gérer plusieurs produits, 
+                    <a href="{{ url_for('client.create_shop') }}" class="text-decoration-none">créez une boutique</a> (10 000 FDJ/an)
+                </small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Form -->
+        <div class="col-lg-8 mb-4">
+            <form method="POST" enctype="multipart/form-data" id="postForm">
+                <!-- Type Selection -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-tag me-2"></i>Type d'annonce
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <input type="radio" class="btn-check" name="post_type" id="type_product" value="product" checked>
+                                <label class="btn btn-outline-primary w-100 p-3" for="type_product">
+                                    <i class="fas fa-box fa-2x d-block mb-2"></i>
+                                    <strong>Produit</strong>
+                                    <small class="d-block text-muted">Vendre un article physique</small>
+                                </label>
+                            </div>
+                            <div class="col-md-6">
+                                <input type="radio" class="btn-check" name="post_type" id="type_service" value="service">
+                                <label class="btn btn-outline-success w-100 p-3" for="type_service">
+                                    <i class="fas fa-hands-helping fa-2x d-block mb-2"></i>
+                                    <strong>Service</strong>
+                                    <small class="d-block text-muted">Proposer une prestation</small>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Basic Info -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Informations principales
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label">
+                                Titre de l'annonce <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="title" 
+                                   name="title"
+                                   placeholder="Ex: iPhone 13 Pro 256GB - Comme neuf"
+                                   minlength="10"
+                                   maxlength="100"
+                                   required>
+                            <div class="form-text">
+                                Minimum 10 caractères, soyez précis et descriptif
+                                <span class="float-end" id="titleCounter">0/100</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Category -->
+                        <div class="mb-3">
+                            <label for="category_id" class="form-label">
+                                Catégorie <span class="text-danger">*</span>
+                            </label>
+                            <select class="form-select" id="category_id" name="category_id" required>
+                                <option value="">Sélectionner une catégorie...</option>
+                                {% if categories %}
+                                    {% for category in categories %}
+                                    <option value="{{ category.id }}">
+                                        {{ category.name }}
+                                    </option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label">
+                                Description <span class="text-danger">*</span>
+                            </label>
+                            <textarea class="form-control" 
+                                      id="description" 
+                                      name="description"
+                                      rows="6"
+                                      minlength="20"
+                                      placeholder="Décrivez votre produit/service en détail : état, caractéristiques, disponibilité..."
+                                      required></textarea>
+                            <div class="form-text">
+                                Minimum 20 caractères. Plus votre description est détaillée, plus vous aurez de chances de vendre !
+                                <span class="float-end" id="descCounter">0 caractères</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Price -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-money-bill-wave me-2"></i>Prix
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label for="price" class="form-label">
+                                    Prix <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <input type="number" 
+                                           class="form-control" 
+                                           id="price" 
+                                           name="price"
+                                           min="0"
+                                           step="100"
+                                           placeholder="5000"
+                                           required>
+                                    <span class="input-group-text">FDJ</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">&nbsp;</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" 
+                                           type="checkbox" 
+                                           id="negotiable" 
+                                           name="negotiable"
+                                           value="1">
+                                    <label class="form-check-label" for="negotiable">
+                                        Prix négociable
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Location -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-map-marker-alt me-2"></i>Localisation
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="city" class="form-label">
+                                    Ville <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-select" id="city" name="city" required>
+                                    <option value="">Sélectionner...</option>
+                                    <option value="Djibouti">Djibouti</option>
+                                    <option value="Balbala">Balbala</option>
+                                    <option value="Arta">Arta</option>
+                                    <option value="Tadjourah">Tadjourah</option>
+                                    <option value="Obock">Obock</option>
+                                    <option value="Dikhil">Dikhil</option>
+                                    <option value="Ali Sabieh">Ali Sabieh</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="address" class="form-label">
+                                    Quartier/Adresse
+                                </label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="address" 
+                                       name="address"
+                                       placeholder="Ex: Héron, près de la mosquée">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Contact -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-phone me-2"></i>Contact
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="contact_phone" class="form-label">
+                                    Téléphone <span class="text-danger">*</span>
+                                </label>
+                                <input type="tel" 
+                                       class="form-control" 
+                                       id="contact_phone" 
+                                       name="contact_phone"
+                                       placeholder="77 XX XX XX"
+                                       value="{{ current_user.phone or '' }}"
+                                       required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="contact_email" class="form-label">
+                                    Email (optionnel)
+                                </label>
+                                <input type="email" 
+                                       class="form-control" 
+                                       id="contact_email" 
+                                       name="contact_email"
+                                       placeholder="votre@email.com"
+                                       value="{{ current_user.email }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Images -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h5 class="mb-0">
+                            <i class="fas fa-images me-2"></i>Photos
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Main Image -->
+                        <div class="mb-3">
+                            <label for="main_image" class="form-label">
+                                Photo principale <span class="text-danger">*</span>
+                            </label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="main_image" 
+                                   name="main_image"
+                                   accept="image/*"
+                                   onchange="previewMainImage(this)"
+                                   required>
+                            <div class="form-text">Format JPG, PNG ou WebP. Max 5MB</div>
+                        </div>
+                        
+                        <!-- Preview -->
+                        <div id="mainImagePreview" class="mb-3" style="display: none;">
+                            <img src="" class="img-fluid rounded" style="max-height: 200px;">
+                        </div>
+                        
+                        <!-- Additional Images -->
+                        <div class="mb-3">
+                            <label for="additional_images" class="form-label">
+                                Photos supplémentaires (optionnel)
+                            </label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="additional_images" 
+                                   name="additional_images"
+                                   accept="image/*"
+                                   multiple>
+                            <div class="form-text">Jusqu'à 4 photos supplémentaires</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Submit -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="terms" required>
+                            <label class="form-check-label" for="terms">
+                                J'accepte les <a href="#" class="text-decoration-none">conditions d'utilisation</a> 
+                                et certifie que les informations sont exactes
+                            </label>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="reset" class="btn btn-outline-secondary">
+                                <i class="fas fa-undo me-2"></i>Réinitialiser
+                            </button>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-paper-plane me-2"></i>Publier l'annonce
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Sidebar Tips -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm sticky-top" style="top: 100px;">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-lightbulb me-2"></i>Conseils pour vendre
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Titre clair :</strong> Mentionnez marque, modèle et état
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Photos nettes :</strong> Plusieurs angles, bonne lumière
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Prix réaliste :</strong> Vérifiez les prix similaires
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Description complète :</strong> Caractéristiques, défauts
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Contact rapide :</strong> Répondez vite aux messages
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Character counters
+    document.getElementById('title').addEventListener('input', function() {
+        document.getElementById('titleCounter').textContent = this.value.length + '/100';
+    });
+    
+    document.getElementById('description').addEventListener('input', function() {
+        document.getElementById('descCounter').textContent = this.value.length + ' caractères';
+    });
+    
+    // Preview main image
+    function previewMainImage(input) {
+        const preview = document.getElementById('mainImagePreview');
+        const img = preview.querySelector('img');
+        
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                preview.style.display = 'block';
+            }
+            
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+    
+    // Form validation
+    document.getElementById('postForm').addEventListener('submit', function(e) {
+        const title = document.getElementById('title').value;
+        const description = document.getElementById('description').value;
+        
+        if (title.length < 10) {
+            e.preventDefault();
+            showToast('Le titre doit contenir au moins 10 caractères', 'warning');
+            return false;
+        }
+        
+        if (description.length < 20) {
+            e.preventDefault();
+            showToast('La description doit contenir au moins 20 caractères', 'warning');
+            return false;
+        }
+        
+        showLoading();
+    });
+</script>
+{% endblock %}
